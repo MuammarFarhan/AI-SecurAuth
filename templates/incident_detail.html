@@ -1,427 +1,250 @@
-﻿{% extends "base.html" %}
+{% extends "base.html" %}
 
-{% block page_title %}Detail Insiden{% endblock %}
+{% block title %}Detail Insiden #{{ inc.id }} — AI-SecurAuth{% endblock %}
+{% block page_title %}Detail Insiden #{{ inc.id }}{% endblock %}
 
 {% block extra_css %}
 <style>
-  /* â”€â”€ Card â”€â”€ */
-  .pcard {
-    background: var(--canvas);
-    border-radius: var(--r-md);
-    border: 1px solid var(--hairline);
-    overflow: hidden;
-    margin-bottom: 20px;
+  .detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
   }
-  .pcard-header {
-    padding: 16px 20px;
-    border-bottom: 1px solid var(--hairline);
+  @media (max-width: 768px) { .detail-grid { grid-template-columns: 1fr; } }
+
+  .sec-lbl {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .kv-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .kv-row:last-child { border-bottom: none; }
+  .kv-k { font-size: 12.5px; color: var(--text-muted); font-weight: 500; }
+  .kv-v { font-size: 13px; color: var(--text-primary); font-weight: 600; text-align: right; }
+
+  .risk-bar-bg { height: 7px; background: var(--bg-subtle); border-radius: 99px; overflow: hidden; margin-top: 6px; }
+  .risk-bar-fill { height: 100%; border-radius: 99px; }
+
+  .action-grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 16px; margin-bottom: 14px; }
+  @media (max-width: 768px) { .action-grid { grid-template-columns: 1fr; } }
+
+  .status-strip {
     display: flex;
     align-items: center;
     gap: 12px;
     flex-wrap: wrap;
-  }
-  .pcard-title {
-    font-size: 15px;
-    font-weight: 700;
-    color: var(--ink);
-    margin: 0;
-  }
-  .pcard-body { padding: 24px; }
-
-  /* â”€â”€ Status badges â”€â”€ */
-  .badge-status {
-    display: inline-flex;
-    align-items: center;
-    padding: 4px 14px;
-    border-radius: var(--r-full);
-    font-size: 13px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-  }
-  .badge-open       { background: #fde8e8; color: #9e0a0a; }
-  .badge-in_progress{ background: #fef3c7; color: #78350f; }
-  .badge-resolved   { background: #c7f0da; color: #103c25; }
-  .badge-closed     { background: var(--surface-card); color: var(--mute); }
-
-  /* â”€â”€ Detail grid â”€â”€ */
-  .detail-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 24px;
-  }
-  .detail-section-title {
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    color: var(--mute);
-    margin-bottom: 14px;
-    padding-bottom: 8px;
-    border-bottom: 1px solid var(--hairline);
-  }
-  .detail-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 8px;
-    padding: 7px 0;
-    border-bottom: 1px solid var(--hairline);
-  }
-  .detail-row:last-child { border-bottom: none; }
-  .detail-label {
-    font-size: 12.5px;
-    color: var(--mute);
-    font-weight: 500;
-    white-space: nowrap;
-    flex-shrink: 0;
-  }
-  .detail-value {
-    font-size: 13.5px;
-    font-weight: 600;
-    color: var(--ink);
-    text-align: right;
-    word-break: break-all;
+    padding: 12px 14px;
+    background: var(--bg-app);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-md);
+    margin-top: 18px;
   }
 
-  /* â”€â”€ Progress bar â”€â”€ */
-  .risk-bar-bg {
-    height: 8px;
-    background: var(--secondary-bg);
-    border-radius: var(--r-full);
-    overflow: hidden;
-    margin-top: 6px;
-  }
-  .risk-bar-fill {
-    height: 100%;
-    background: var(--pint-red);
-    border-radius: var(--r-full);
-    transition: width 0.6s ease;
-  }
-
-  /* â”€â”€ Form controls â”€â”€ */
-  .form-label-sm {
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--mute);
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
-    margin-bottom: 4px;
-    display: block;
-  }
-  .input-pint {
-    width: 100%;
-    padding: 9px 12px;
-    border: 1px solid var(--hairline);
-    border-radius: var(--r-md);
-    background: var(--canvas);
-    color: var(--ink);
-    font-size: 14px;
-    font-family: inherit;
-    transition: border-color 0.15s, box-shadow 0.15s;
-    outline: none;
-  }
-  .input-pint:focus {
-    border-color: var(--pint-red);
-    box-shadow: 0 0 0 3px rgba(230, 0, 35, 0.1);
-  }
-  select.input-pint { appearance: auto; }
-  textarea.input-pint { resize: vertical; min-height: 90px; }
-
-  /* â”€â”€ Action form grid â”€â”€ */
-  .action-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
-    margin-bottom: 16px;
-  }
-
-  /* â”€â”€ Status change row â”€â”€ */
-  .status-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 14px;
-    background: var(--surface-soft);
-    border-radius: var(--r-md);
-    border: 1px solid var(--hairline);
-    margin-top: 16px;
-  }
-  .status-row label {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--ink);
-    white-space: nowrap;
-    margin: 0;
-  }
-
-  /* â”€â”€ Timeline â”€â”€ */
-  .timeline { position: relative; padding-left: 24px; }
+  .timeline { position: relative; padding-left: 22px; }
   .timeline::before {
     content: '';
     position: absolute;
-    left: 7px;
+    left: 6px;
     top: 8px;
     bottom: 8px;
     width: 2px;
-    background: var(--hairline);
+    background: var(--border-default);
   }
-  .timeline-item {
-    position: relative;
-    padding: 0 0 20px 16px;
-  }
-  .timeline-item:last-child { padding-bottom: 0; }
-  .timeline-dot {
+  .t-item { position: relative; padding: 0 0 16px 14px; }
+  .t-item:last-child { padding-bottom: 0; }
+  .t-dot {
     position: absolute;
     left: -17px;
-    top: 4px;
-    width: 14px;
-    height: 14px;
-    border-radius: var(--r-full);
-    background: var(--pint-red);
-    border: 2px solid var(--canvas);
-    box-shadow: 0 0 0 2px var(--pint-red);
+    top: 6px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 1px var(--accent);
   }
-  .timeline-action {
-    display: inline-flex;
-    align-items: center;
-    padding: 2px 10px;
-    border-radius: var(--r-full);
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
-    background: #fde8e8;
-    color: #9e0a0a;
-    margin-bottom: 4px;
-  }
-  .timeline-note {
-    font-size: 13.5px;
-    color: var(--body-text);
-    margin: 4px 0;
-    line-height: 1.5;
-  }
-  .timeline-meta {
-    font-size: 12px;
-    color: var(--ash);
-  }
-
-  /* â”€â”€ Empty state â”€â”€ */
-  .empty-state {
-    text-align: center;
-    padding: 32px 16px;
-    color: var(--ash);
-  }
-  .empty-state i { font-size: 32px; display: block; margin-bottom: 8px; }
-
-  /* â”€â”€ Misc â”€â”€ */
-  .mono { font-family: 'Courier New', monospace; font-size: 12.5px; }
-
-  @media (max-width: 768px) {
-    .detail-grid { grid-template-columns: 1fr; }
-    .action-grid { grid-template-columns: 1fr; }
-  }
+  .t-note { font-size: 13px; color: var(--text-secondary); margin: 5px 0 3px; }
+  .t-meta { font-size: 11.5px; color: var(--text-faint); }
 </style>
 {% endblock %}
 
 {% block content %}
-
-<!-- â”€â”€ Incident Info Card â”€â”€ -->
-<div class="pcard">
-  <div class="pcard-header">
-    <!-- Back button -->
-    <a href="{{ url_for('incidents') }}" class="btn-secondary-pint" style="height:36px;padding:5px 14px;">
-      <i class="bi bi-arrow-left"></i> Kembali
-    </a>
-
-    <!-- Incident ID -->
-    <div>
-      <span style="font-size:13px;color:var(--mute);font-weight:500;">Insiden</span>
-      <span style="font-size:16px;font-weight:700;color:var(--ink);margin-left:6px;">#{{ inc.id }}</span>
-    </div>
-
-    <!-- Status badge -->
-    {% set st = inc.status | lower %}
-    {% if st == 'open' %}
-      <span class="badge-status badge-open">{{ inc.status }}</span>
-    {% elif st == 'in_progress' %}
-      <span class="badge-status badge-in_progress">{{ inc.status }}</span>
-    {% elif st == 'resolved' %}
-      <span class="badge-status badge-resolved">{{ inc.status }}</span>
-    {% else %}
-      <span class="badge-status badge-closed">{{ inc.status }}</span>
-    {% endif %}
+<div class="doc-header">
+  <div>
+    <div class="doc-eyebrow">Kasus Investigasi #INC-{{ inc.id }}</div>
+    <h1 class="doc-title">{{ inc.title or ('Insiden Keamanan #' ~ inc.id) }}</h1>
+    <p class="doc-subtitle">Target User: <strong>{{ inc.user_id_target or '—' }}</strong> · Severity: <strong>{{ (inc.severity or 'high') | upper }}</strong></p>
   </div>
+  <div class="doc-actions">
+    {% set st = (inc.status or 'open') | lower %}
+    {% if st == 'open' %}
+      <span class="sbadge sbadge-danger">Status: Open</span>
+    {% elif st == 'investigating' %}
+      <span class="sbadge sbadge-warn">Status: Investigating</span>
+    {% elif st == 'resolved' %}
+      <span class="sbadge sbadge-ok">Status: Resolved</span>
+    {% else %}
+      <span class="sbadge sbadge-neutral">Status: {{ st | replace('_',' ') | title }}</span>
+    {% endif %}
+    <a href="{{ url_for('incidents') }}" class="btn-ghost"><i class="bi bi-arrow-left"></i> Daftar Insiden</a>
+  </div>
+</div>
 
-  <div class="pcard-body">
+<!-- Penjelasan Fitur -->
+<div class="feature-guide">
+  <div class="feature-guide-head">
+    <div>
+      <div class="feature-guide-title"><i class="bi bi-clipboard-check"></i> Panduan Penanganan Insiden</div>
+      <p class="feature-guide-desc">
+        Tinjau jejak telemetri serangan di panel atas, eksekusi langkah mitigasi keamanan (putuskan sesi, reset password, atau kunci akun), lalu perbarui status insiden sebagai bukti penanganan forensik.
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- Telemetry & Case Card -->
+<div class="scard mb-4">
+  <div class="scard-head">
+    <div>
+      <h6 class="scard-title">Bukti Telemetri &amp; Profil Kasus</h6>
+      <p class="scard-sub">Data asli percobaan login yang memicu peringatan sistem AI</p>
+    </div>
+  </div>
+  <div class="scard-body">
     <div class="detail-grid">
-
-      <!-- Left: Login Log Details -->
       <div>
-        <p class="detail-section-title"><i class="bi bi-hdd-network me-1"></i>Detail Login Log</p>
+        <div class="sec-lbl">Telemetri Jaringan &amp; Klien</div>
+        <div class="kv-row"><span class="kv-k">IP Address</span><span class="kv-v mono">{{ inc.ip_address or '—' }}</span></div>
+        <div class="kv-row"><span class="kv-k">ASN</span><span class="kv-v mono">{{ inc.asn or '—' }}</span></div>
+        <div class="kv-row"><span class="kv-k">Lokasi</span><span class="kv-v">{{ inc.city or '—' }}{% if inc.country %}, {{ inc.country }}{% endif %}</span></div>
+        <div class="kv-row"><span class="kv-k">Perangkat / OS / Browser</span><span class="kv-v">{{ (inc.device_type or 'desktop') | capitalize }} · {{ inc.os or '—' }} · {{ inc.browser or '—' }}</span></div>
+        <div class="kv-row"><span class="kv-k">Latensi RTT</span><span class="kv-v mono tabular">{{ inc.rtt_ms ~ ' ms' if inc.rtt_ms is not none else '—' }}</span></div>
+        <div class="kv-row"><span class="kv-k">Waktu Percobaan</span><span class="kv-v mono tabular">{{ inc.login_time or inc.created_at or '—' }}</span></div>
 
-        <div class="detail-row">
-          <span class="detail-label">IP Address</span>
-          <span class="detail-value mono">{{ inc.ip_address or 'â€”' }}</span>
-        </div>
-        <div class="detail-row">
-          <span class="detail-label">Negara</span>
-          <span class="detail-value">{{ inc.country or 'â€”' }}</span>
-        </div>
-        <div class="detail-row">
-          <span class="detail-label">Device / User-Agent</span>
-          <span class="detail-value" style="font-size:12px;max-width:200px;text-align:right;">
-            {{ inc.device or inc.user_agent or 'â€”' }}
-          </span>
-        </div>
-        <div class="detail-row">
-          <span class="detail-label">RTT</span>
-          <span class="detail-value">{{ inc.rtt or 'â€”' }}</span>
-        </div>
-        <div class="detail-row">
-          <span class="detail-label">Timestamp Login</span>
-          <span class="detail-value" style="font-size:12px;">{{ inc.login_time or inc.created_at or 'â€”' }}</span>
-        </div>
-
-        <!-- Risk Score -->
-        <div class="detail-row" style="flex-direction:column;align-items:stretch;">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <span class="detail-label">Risk Score</span>
-            <span style="font-size:16px;font-weight:800;color:var(--pint-red);">
-              {{ inc.risk_score | default(0) }}
-            </span>
+        {% set rscore = (inc.risk_score or 0)|float %}
+        {% set bar_col = '#dc2626' if rscore >= 70 else ('#d97706' if rscore >= 30 else '#059669') %}
+        <div class="kv-row" style="flex-direction:column;align-items:stretch;">
+          <div class="d-flex justify-content-between align-items-center">
+            <span class="kv-k">Skor Risiko AI</span>
+            <strong class="tabular" style="font-size:15px;color:{{ bar_col }};">{{ "%.2f"|format(rscore) }}%</strong>
           </div>
-          <div class="risk-bar-bg">
-            <div class="risk-bar-fill"
-                 style="width: {{ [inc.risk_score | default(0), 100] | min }}%;"></div>
-          </div>
+          <div class="risk-bar-bg"><div class="risk-bar-fill" style="width:{{ [rscore, 100]|min }}%;background:{{ bar_col }};"></div></div>
         </div>
       </div>
 
-      <!-- Right: Incident Details -->
       <div>
-        <p class="detail-section-title"><i class="bi bi-exclamation-triangle me-1"></i>Detail Insiden</p>
-
-        <div class="detail-row">
-          <span class="detail-label">Status</span>
-          <span class="detail-value">{{ inc.status }}</span>
-        </div>
-        <div class="detail-row">
-          <span class="detail-label">Assigned To</span>
-          <span class="detail-value">{{ inc.assigned_to or 'â€”' }}</span>
-        </div>
-        <div class="detail-row">
-          <span class="detail-label">Dibuat</span>
-          <span class="detail-value" style="font-size:12px;">{{ inc.created_at or 'â€”' }}</span>
-        </div>
-        <div class="detail-row">
-          <span class="detail-label">Diselesaikan</span>
-          <span class="detail-value" style="font-size:12px;">{{ inc.resolved_at or 'â€”' }}</span>
-        </div>
+        <div class="sec-lbl">Detail Penanganan SOC</div>
+        <div class="kv-row"><span class="kv-k">Keputusan AI</span><span class="kv-v">{{ (inc.ai_decision or 'block') | upper | replace('_',' ') }}</span></div>
+        <div class="kv-row"><span class="kv-k">Model Pendeteksi</span><span class="kv-v">{{ inc.model_used or 'XGBoost' }}</span></div>
+        <div class="kv-row"><span class="kv-k">Analis Penanggung Jawab</span><span class="kv-v">{{ inc.assignee_name or 'Belum ditugaskan' }}</span></div>
+        <div class="kv-row"><span class="kv-k">Dibuat Pada</span><span class="kv-v mono tabular">{{ inc.created_at or '—' }}</span></div>
+        <div class="kv-row"><span class="kv-k">Diselesaikan Pada</span><span class="kv-v mono tabular">{{ inc.resolved_at or '—' }}</span></div>
         {% if inc.description %}
-        <div class="detail-row" style="flex-direction:column;align-items:flex-start;gap:4px;">
-          <span class="detail-label">Deskripsi</span>
-          <span style="font-size:13px;color:var(--body-text);line-height:1.5;">{{ inc.description }}</span>
+        <div class="kv-row" style="flex-direction:column;align-items:flex-start;gap:4px;">
+          <span class="kv-k">Deskripsi Kasus</span>
+          <span style="font-size:12.5px;color:var(--text-secondary);line-height:1.5;">{{ inc.description }}</span>
+        </div>
+        {% endif %}
+        {% if inc.behavioral_note %}
+        <div class="kv-row" style="flex-direction:column;align-items:flex-start;gap:4px;">
+          <span class="kv-k">Catatan Telemetri / Behavioral Drift</span>
+          <span style="font-size:12.5px;color:var(--text-muted);line-height:1.5;">{{ inc.behavioral_note }}</span>
         </div>
         {% endif %}
       </div>
-
     </div>
   </div>
 </div>
 
-<!-- â”€â”€ Action Card â”€â”€ -->
-<div class="pcard">
-  <div class="pcard-header">
-    <h5 class="pcard-title"><i class="bi bi-lightning-fill me-2" style="color:var(--pint-red);"></i>Ambil Tindakan</h5>
+<!-- Mitigation & Status -->
+<div class="scard mb-4">
+  <div class="scard-head">
+    <div>
+      <h6 class="scard-title">Tindakan Mitigasi &amp; Status Tiket</h6>
+      <p class="scard-sub">Semua tindakan akan dicatat secara permanen ke Timeline Kasus dan Audit Trail</p>
+    </div>
   </div>
-  <div class="pcard-body">
-
-    <!-- Action form -->
+  <div class="scard-body">
     <form id="actionForm">
       <div class="action-grid">
         <div>
-          <label class="form-label-sm">Jenis Tindakan</label>
-          <select class="input-pint" id="selectAction" name="action_type" required>
-            <option value="">â€” Pilih Tindakan â€”</option>
-            <option value="revoke_session">Revoke Session</option>
-            <option value="force_reset_password">Force Reset Password</option>
-            <option value="lock_account">Lock Account</option>
-            <option value="unlock_account">Unlock Account</option>
-            <option value="add_note">Tambah Catatan</option>
+          <label class="slabel" for="selectAction">Jenis Tindakan Mitigasi</label>
+          <select class="sinput" id="selectAction" name="action_type" required>
+            <option value="">— Pilih Tindakan —</option>
+            <option value="revoke_session">Revoke Session (Putuskan Sesi Aktif)</option>
+            <option value="force_reset_password">Force Reset Password (Wajib Ganti Sandi)</option>
+            <option value="lock_account">Lock Account (Bekukan Akun Sementara)</option>
+            <option value="unlock_account">Unlock Account (Pulihkan Akun)</option>
+            <option value="add_note">Tambah Catatan Investigasi</option>
           </select>
         </div>
         <div>
-          <label class="form-label-sm">Catatan / Note</label>
-          <textarea class="input-pint" id="textNote" name="note"
-                    placeholder="Tambahkan catatan tindakan..." rows="3"></textarea>
+          <label class="slabel" for="textNote">Catatan Analis</label>
+          <textarea class="sinput" id="textNote" name="note" rows="3" placeholder="Tuliskan temuan atau alasan eksekusi tindakan..."></textarea>
         </div>
       </div>
-      <button type="button" class="btn-primary-pint" onclick="submitAction()">
-        <i class="bi bi-play-fill"></i> Jalankan Aksi
-      </button>
-      <span id="actionMsg" style="margin-left:12px;font-size:13px;"></span>
+      <div class="d-flex align-items-center gap-3">
+        <button type="button" class="btn-accent" onclick="submitAction()">
+          <i class="bi bi-check2-square"></i> Jalankan Tindakan
+        </button>
+        <span id="actionMsg" style="font-size:12.5px;font-weight:600;"></span>
+      </div>
     </form>
 
-    <!-- Status change -->
-    <div class="status-row">
-      <label for="selectStatus">Ubah Status Insiden:</label>
-      <select class="input-pint" id="selectStatus" style="max-width:220px;">
-        <option value="open"        {% if inc.status == 'open'        %}selected{% endif %}>Open</option>
-        <option value="in_progress" {% if inc.status == 'in_progress' %}selected{% endif %}>In Progress</option>
-        <option value="resolved"    {% if inc.status == 'resolved'    %}selected{% endif %}>Resolved</option>
-        <option value="closed"      {% if inc.status == 'closed'      %}selected{% endif %}>Closed</option>
+    <div class="status-strip">
+      <label for="selectStatus" style="font-size:13px;font-weight:600;color:var(--text-primary);margin:0;">Perbarui Status Tiket:</label>
+      <select class="sinput" id="selectStatus" style="max-width:210px;">
+        <option value="open"           {% if st == 'open'           %}selected{% endif %}>Open</option>
+        <option value="investigating"  {% if st == 'investigating'  %}selected{% endif %}>Investigating</option>
+        <option value="resolved"       {% if st == 'resolved'       %}selected{% endif %}>Resolved</option>
+        <option value="false_positive" {% if st == 'false_positive' %}selected{% endif %}>False Positive</option>
       </select>
-      <button class="btn-secondary-pint" style="height:38px;" onclick="submitStatusChange()">
-        <i class="bi bi-check2"></i> Simpan
-      </button>
-      <span id="statusMsg" style="font-size:13px;"></span>
+      <button type="button" class="btn-dark-solid" onclick="submitStatusChange()">Simpan Status</button>
+      <span id="statusMsg" style="font-size:12.5px;font-weight:600;"></span>
     </div>
-
   </div>
 </div>
 
-<!-- â”€â”€ Action History Card â”€â”€ -->
-<div class="pcard">
-  <div class="pcard-header">
-    <h5 class="pcard-title">
-      <i class="bi bi-clock-history me-2"></i>Riwayat Tindakan
-    </h5>
-    <span style="font-size:13px;color:var(--mute);margin-left:auto;">
-      {{ actions | length }} tindakan
-    </span>
+<!-- Action Timeline -->
+<div class="scard">
+  <div class="scard-head">
+    <div>
+      <h6 class="scard-title">Timeline Riwayat Tindakan</h6>
+      <p class="scard-sub">Kronologi seluruh respons AI maupun aksi analis pada tiket ini</p>
+    </div>
+    <span class="sbadge sbadge-neutral">{{ actions | length }} entri</span>
   </div>
-  <div class="pcard-body">
-
+  <div class="scard-body">
     {% if actions %}
     <div class="timeline">
       {% for act in actions %}
-      <div class="timeline-item">
-        <div class="timeline-dot"></div>
-        <div>
-          <span class="timeline-action">{{ act.action_type | replace('_', ' ') }}</span>
-          {% if act.note %}
-          <p class="timeline-note">{{ act.note }}</p>
-          {% endif %}
-          <div class="timeline-meta">
-            <i class="bi bi-person-fill me-1"></i>{{ act.nama or 'â€”' }}
-            &nbsp;Â·&nbsp;
-            <i class="bi bi-clock me-1"></i>{{ act.executed_at }}
-          </div>
-        </div>
+      <div class="t-item">
+        <div class="t-dot"></div>
+        <span class="sbadge sbadge-info">{{ act.action_type | replace('_', ' ') | upper }}</span>
+        {% if act.note %}
+          <p class="t-note">{{ act.note }}</p>
+        {% endif %}
+        <div class="t-meta">{{ act.nama or 'Sistem AI' }} · <span class="mono">{{ act.executed_at }}</span></div>
       </div>
       {% endfor %}
     </div>
     {% else %}
-    <div class="empty-state">
-      <i class="bi bi-clock"></i>
-      <p>Belum ada tindakan untuk insiden ini</p>
-    </div>
+    <div class="text-center py-4" style="color:var(--text-faint);">Belum ada tindakan tercatat pada insiden ini.</div>
     {% endif %}
-
   </div>
 </div>
-
 {% endblock %}
 
 {% block extra_js %}
@@ -432,16 +255,13 @@
     const actionType = document.getElementById('selectAction').value;
     const note       = document.getElementById('textNote').value;
     const msgEl      = document.getElementById('actionMsg');
-
     if (!actionType) {
-      msgEl.style.color = '#9e0a0a';
-      msgEl.textContent = 'Pilih jenis tindakan terlebih dahulu.';
+      msgEl.style.color = '#b91c1c';
+      msgEl.textContent = 'Pilih tindakan terlebih dahulu.';
       return;
     }
-
-    msgEl.style.color = 'var(--mute)';
-    msgEl.textContent = 'Memprosesâ€¦';
-
+    msgEl.style.color = '#64748b';
+    msgEl.textContent = 'Menyimpan…';
     try {
       const res = await fetch(`/incidents/${INC_ID}/action`, {
         method: 'POST',
@@ -449,18 +269,15 @@
         body: JSON.stringify({ action_type: actionType, note: note })
       });
       const data = await res.json();
-
-      if (res.ok) {
-        msgEl.style.color = '#103c25';
-        msgEl.textContent = data.message || 'Berhasil dijalankan.';
-        // Reload page after short delay to refresh timeline
-        setTimeout(() => location.reload(), 1200);
+      if (res.ok && data.success) {
+        if (window.showToast) window.showToast(data.message, 'success');
+        setTimeout(() => location.reload(), 700);
       } else {
-        msgEl.style.color = '#9e0a0a';
+        msgEl.style.color = '#b91c1c';
         msgEl.textContent = data.error || 'Terjadi kesalahan.';
       }
-    } catch (err) {
-      msgEl.style.color = '#9e0a0a';
+    } catch {
+      msgEl.style.color = '#b91c1c';
       msgEl.textContent = 'Gagal terhubung ke server.';
     }
   }
@@ -468,10 +285,8 @@
   async function submitStatusChange() {
     const status = document.getElementById('selectStatus').value;
     const msgEl  = document.getElementById('statusMsg');
-
-    msgEl.style.color = 'var(--mute)';
-    msgEl.textContent = 'Menyimpanâ€¦';
-
+    msgEl.style.color = '#64748b';
+    msgEl.textContent = 'Menyimpan…';
     try {
       const res = await fetch(`/incidents/${INC_ID}/status`, {
         method: 'POST',
@@ -479,20 +294,17 @@
         body: JSON.stringify({ status: status })
       });
       const data = await res.json();
-
-      if (res.ok) {
-        msgEl.style.color = '#103c25';
-        msgEl.textContent = data.message || 'Status diperbarui.';
-        setTimeout(() => location.reload(), 1000);
+      if (res.ok && data.success) {
+        if (window.showToast) window.showToast(data.message, 'success');
+        setTimeout(() => location.reload(), 700);
       } else {
-        msgEl.style.color = '#9e0a0a';
+        msgEl.style.color = '#b91c1c';
         msgEl.textContent = data.error || 'Gagal memperbarui status.';
       }
-    } catch (err) {
-      msgEl.style.color = '#9e0a0a';
+    } catch {
+      msgEl.style.color = '#b91c1c';
       msgEl.textContent = 'Gagal terhubung ke server.';
     }
   }
 </script>
 {% endblock %}
-

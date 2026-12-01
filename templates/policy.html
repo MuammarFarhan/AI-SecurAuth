@@ -1,334 +1,289 @@
-{% extends 'base.html' %}
+{% extends "base.html" %}
+
+{% block title %}Kebijakan Adaptif — AI-SecurAuth{% endblock %}
+{% block page_title %}Kebijakan Adaptif{% endblock %}
+
+{% block extra_css %}
+<style>
+  .thresh-box {
+    background: var(--bg-app);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+  }
+  .zone-track {
+    height: 36px;
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    display: flex;
+    border: 1px solid var(--border-default);
+  }
+  .zone-seg {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    transition: width 0.25s ease;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .form-range::-webkit-slider-thumb { background: var(--accent); }
+  .form-range::-moz-range-thumb     { background: var(--accent); }
+  .rule-toggle:checked { background-color: var(--accent); border-color: var(--accent); }
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="container-fluid px-4 py-3">
+<div class="doc-header">
+  <div>
+    <div class="doc-eyebrow">Mesin Kebijakan &amp; Aturan</div>
+    <h1 class="doc-title">Adaptive Policy &amp; Rule Engine</h1>
+    <p class="doc-subtitle">Pengaturan ambang batas skor risiko (Threshold) serta aturan heuristik tambahan untuk keputusan login</p>
+  </div>
+  <div class="doc-actions">
+    <span class="sbadge sbadge-info">Mode: {{ (thresholds.operation_mode if thresholds else 'active') | upper }}</span>
+  </div>
+</div>
 
-  <!-- Page Header -->
-  <div class="d-flex align-items-center mb-4">
-    <i class="bi bi-sliders fs-3 text-warning me-3"></i>
+<!-- Penjelasan Fitur -->
+<div class="feature-guide">
+  <div class="feature-guide-head">
     <div>
-      <h2 class="mb-0 fw-bold">Adaptive Policy &amp; Rule Engine</h2>
-      <small class="text-muted">Konfigurasi ambang batas risiko dan aturan heuristik untuk respons otomatis</small>
+      <div class="feature-guide-title"><i class="bi bi-shield-shaded"></i> Tentang Fitur Kebijakan Adaptif</div>
+      <p class="feature-guide-desc">
+        Mengatur bagaimana skor probabilitas dari model ML (0–100%) diterjemahkan menjadi tindakan nyata: mengizinkan login, menuntut verifikasi MFA, atau memblokir akses seketika.
+      </p>
+    </div>
+    <button type="button" class="feature-guide-toggle" onclick="toggleGuide(this)">
+      <i class="bi bi-info-circle"></i> Detail Cara Kerja
+    </button>
+  </div>
+  <div class="feature-guide-details">
+    <div class="guide-point">
+      <strong>1. Ambang Batas MFA &amp; Block</strong>
+      <span>Geser nilai MFA Threshold dan Block Threshold untuk menyeimbangkan tingkat keamanan dan kenyamanan pengguna sah.</span>
+    </div>
+    <div class="guide-point">
+      <strong>2. Mode Active vs Passive</strong>
+      <span>Mode Active memberlakukan pemblokiran dan MFA secara nyata, sedangkan Mode Passive hanya mencatat evaluasi log tanpa memblokir.</span>
+    </div>
+    <div class="guide-point">
+      <strong>3. Aturan Heuristik Kustom</strong>
+      <span>Tambahkan pengecualian atau penalti khusus berdasarkan atribut negara, latensi RTT, ASN, atau browser.</span>
     </div>
   </div>
+</div>
 
-  <!-- ============================================================
-       BAGIAN ATAS: Konfigurasi Ambang Batas Risiko
-  ============================================================ -->
-  <div class="card shadow-sm mb-4">
-    <div class="card-header bg-warning text-dark d-flex align-items-center">
-      <i class="bi bi-sliders2 me-2"></i>
-      <strong>Konfigurasi Ambang Batas Risiko</strong>
+<!-- Thresholds -->
+<div class="scard mb-4">
+  <div class="scard-head">
+    <div>
+      <h6 class="scard-title">Konfigurasi Ambang Batas Risiko</h6>
+      <p class="scard-sub">Menentukan pembagian tiga zona keputusan otomatis pada Simulator dan mesin autentikasi</p>
     </div>
-    <div class="card-body">
-      <form id="thresholdForm" method="POST" action="/api/policy/thresholds">
-
-        <div class="row g-4 mb-4">
-          <!-- MFA Threshold -->
-          <div class="col-md-6">
-            <label class="form-label fw-semibold">
-              <i class="bi bi-shield-lock-fill text-warning me-1"></i>
-              MFA Threshold
-              <span class="text-muted small">(Risiko &gt; nilai ini → wajib MFA)</span>
-            </label>
-            <div class="d-flex align-items-center gap-3">
-              <input
-                type="range"
-                class="form-range flex-grow-1"
-                id="mfaSlider"
-                name="mfa_threshold"
-                min="10" max="90" step="1"
-                value="{{ thresholds.mfa_threshold }}">
-              <span class="badge bg-warning text-dark fs-6 px-3" id="mfaValue" style="min-width:60px">
-                {{ thresholds.mfa_threshold }}%
-              </span>
+  </div>
+  <div class="scard-body">
+    <form id="thresholdForm">
+      <div class="row g-3 mb-4">
+        <div class="col-md-6">
+          <div class="thresh-box">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <label class="fw-semibold" style="font-size:13px;color:var(--text-primary);">MFA Threshold</label>
+              <span class="sbadge sbadge-warn tabular" id="mfaValue">{{ thresholds.mfa_threshold|int if thresholds else 30 }}%</span>
             </div>
-          </div>
-
-          <!-- Block Threshold -->
-          <div class="col-md-6">
-            <label class="form-label fw-semibold">
-              <i class="bi bi-shield-x-fill text-danger me-1"></i>
-              Block Threshold
-              <span class="text-muted small">(Risiko &gt; nilai ini → Blokir akses)</span>
-            </label>
-            <div class="d-flex align-items-center gap-3">
-              <input
-                type="range"
-                class="form-range flex-grow-1"
-                id="blockSlider"
-                name="block_threshold"
-                min="10" max="100" step="1"
-                value="{{ thresholds.block_threshold }}">
-              <span class="badge bg-danger fs-6 px-3" id="blockValue" style="min-width:60px">
-                {{ thresholds.block_threshold }}%
-              </span>
-            </div>
+            <input type="range" class="form-range" id="mfaSlider" name="mfa_threshold"
+                   min="10" max="85" step="1" value="{{ thresholds.mfa_threshold|int if thresholds else 30 }}">
+            <div style="font-size:11.5px;color:var(--text-muted);margin-top:4px;">Skor risiko &ge; nilai ini wajib verifikasi tambahan (OTP/MFA)</div>
           </div>
         </div>
 
-        <!-- Visual Diagram 3 Zona -->
-        <div class="mb-4">
-          <label class="form-label fw-semibold text-muted">
-            <i class="bi bi-layout-three-columns me-1"></i>
-            Visualisasi Zona Risiko
-          </label>
-          <div class="position-relative" style="height: 44px;">
-            <div id="zoneBar" class="rounded-3 overflow-hidden d-flex h-100 border">
-              <!-- Zone Aman (Hijau) -->
-              <div id="zoneSafe"
-                   class="bg-success bg-opacity-75 d-flex align-items-center justify-content-center text-white small fw-semibold"
-                   style="transition: width 0.3s;">
-                <i class="bi bi-check-circle me-1"></i>
-                <span id="zoneSafeLabel">AMAN (Allow)</span>
-              </div>
-              <!-- Zone MFA (Kuning) -->
-              <div id="zoneMfa"
-                   class="bg-warning d-flex align-items-center justify-content-center text-dark small fw-semibold"
-                   style="transition: width 0.3s;">
-                <i class="bi bi-shield-lock me-1"></i>
-                <span id="zoneMfaLabel">MFA</span>
-              </div>
-              <!-- Zone Block (Merah) -->
-              <div id="zoneBlock"
-                   class="bg-danger d-flex align-items-center justify-content-center text-white small fw-semibold"
-                   style="transition: width 0.3s;">
-                <i class="bi bi-ban me-1"></i>
-                <span id="zoneBlockLabel">BLOKIR</span>
-              </div>
+        <div class="col-md-6">
+          <div class="thresh-box">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <label class="fw-semibold" style="font-size:13px;color:var(--text-primary);">Block Threshold</label>
+              <span class="sbadge sbadge-danger tabular" id="blockValue">{{ thresholds.block_threshold|int if thresholds else 70 }}%</span>
             </div>
-          </div>
-          <div class="d-flex justify-content-between mt-1 text-muted" style="font-size:0.75rem;">
-            <span>0%</span>
-            <span id="mfaMarker" class="text-warning fw-bold">▲ MFA: {{ thresholds.mfa_threshold }}%</span>
-            <span id="blockMarker" class="text-danger fw-bold">▲ Block: {{ thresholds.block_threshold }}%</span>
-            <span>100%</span>
+            <input type="range" class="form-range" id="blockSlider" name="block_threshold"
+                   min="20" max="95" step="1" value="{{ thresholds.block_threshold|int if thresholds else 70 }}">
+            <div style="font-size:11.5px;color:var(--text-muted);margin-top:4px;">Skor risiko &ge; nilai ini langsung diblokir dan dibuka tiket insiden SOC</div>
           </div>
         </div>
+      </div>
 
-        <!-- Mode Operasi -->
-        <div class="mb-4">
-          <label class="form-label fw-semibold">
-            <i class="bi bi-gear-fill me-1 text-secondary"></i>
-            Mode Operasi
-          </label>
-          <select class="form-select w-auto" name="operation_mode">
-            <option value="passive" {% if thresholds.operation_mode == 'passive' %}selected{% endif %}>
-              🔵 Passive — Monitoring Only (tidak ada enforcement)
-            </option>
-            <option value="active" {% if thresholds.operation_mode == 'active' %}selected{% endif %}>
-              🔴 Active — Enforcement (MFA &amp; Block dijalankan)
-            </option>
+      <div class="mb-4">
+        <label class="slabel">Visualisasi Zona Keputusan</label>
+        <div class="zone-track" id="zoneBar">
+          <div id="zoneSafe"  class="zone-seg" style="background:var(--ok-bg);color:var(--ok-text);"><span id="zoneSafeLabel">ALLOW</span></div>
+          <div id="zoneMfa"   class="zone-seg" style="background:var(--warn-bg);color:var(--warn-text);"><span id="zoneMfaLabel">MFA</span></div>
+          <div id="zoneBlock" class="zone-seg" style="background:var(--danger-bg);color:var(--danger-text);"><span id="zoneBlockLabel">BLOCK</span></div>
+        </div>
+        <div class="d-flex justify-content-between mt-1 tabular" style="font-size:11.5px;color:var(--text-muted);font-weight:600;">
+          <span>0%</span>
+          <span id="mfaMarker" style="color:var(--warn-text);">MFA: {{ thresholds.mfa_threshold|int if thresholds else 30 }}%</span>
+          <span id="blockMarker" style="color:var(--danger-text);">Block: {{ thresholds.block_threshold|int if thresholds else 70 }}%</span>
+          <span>100%</span>
+        </div>
+      </div>
+
+      <div class="row g-3 align-items-end">
+        <div class="col-md-5">
+          <label class="slabel" for="opMode">Mode Operasi</label>
+          <select class="sinput" id="opMode" name="operation_mode">
+            <option value="active"  {% if not thresholds or thresholds.operation_mode == 'active'  %}selected{% endif %}>Active — Enforcement (MFA &amp; Block Dijalankan)</option>
+            <option value="passive" {% if thresholds and thresholds.operation_mode == 'passive' %}selected{% endif %}>Passive — Audit &amp; Logging Saja</option>
           </select>
-          <div class="form-text">
-            Mode Passive hanya mencatat log. Mode Active menerapkan MFA dan pemblokiran secara nyata.
-          </div>
         </div>
-
-        <!-- Tombol Simpan -->
-        <div class="d-flex gap-2">
-          <button type="submit" class="btn btn-warning fw-semibold">
-            <i class="bi bi-floppy-fill me-1"></i>Simpan Konfigurasi
-          </button>
-          <button type="reset" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-counterclockwise me-1"></i>Reset
-          </button>
+        <div class="col-md-7 d-flex gap-2 justify-content-md-end">
+          {% if current_user.role == 'security_engineer' %}
+          <button type="reset" class="btn-ghost" onclick="setTimeout(updateZoneBar, 20)">Reset</button>
+          <button type="submit" class="btn-accent"><i class="bi bi-floppy"></i> Simpan Konfigurasi</button>
+          {% else %}
+          <span style="font-size:12px;color:var(--text-faint);">Hanya Security Engineer yang dapat mengubah ambang batas.</span>
+          {% endif %}
         </div>
-
-      </form>
-    </div>
-  </div>
-
-  <!-- ============================================================
-       BAGIAN BAWAH: Daftar Aturan Heuristik Kustom
-  ============================================================ -->
-  <div class="card shadow-sm mb-4">
-    <div class="card-header bg-dark text-white d-flex align-items-center justify-content-between">
-      <div>
-        <i class="bi bi-list-check me-2"></i>
-        <strong>Daftar Aturan Heuristik Kustom</strong>
       </div>
-      <button class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#addRuleModal">
-        <i class="bi bi-plus-circle-fill me-1"></i>Tambah Aturan Baru
-      </button>
+    </form>
+  </div>
+</div>
+
+<!-- Custom Heuristic Rules -->
+<div class="scard">
+  <div class="scard-head">
+    <div>
+      <h6 class="scard-title">Aturan Heuristik Kustom</h6>
+      <p class="scard-sub">Aturan kondisi spesifik yang melengkapi keputusan berbasis Machine Learning</p>
     </div>
-    <div class="card-body p-0">
-      <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-          <thead class="table-light">
-            <tr>
-              <th class="px-3">Nama Aturan</th>
-              <th>Kondisi</th>
-              <th>Operator</th>
-              <th>Nilai</th>
-              <th>Aksi</th>
-              <th class="text-center">Status</th>
-              <th>Dibuat</th>
-              <th class="text-center">Aksi</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for rule in rules %}
-            <tr>
-              <td class="px-3 fw-semibold">{{ rule.rule_name }}</td>
-              <td><code>{{ rule.condition_field }}</code></td>
-              <td>
-                <span class="badge bg-secondary">{{ rule.condition_op }}</span>
-              </td>
-              <td><code>{{ rule.condition_value }}</code></td>
-              <td>
-                {% if rule.action == 'block' %}
-                  <span class="badge bg-danger"><i class="bi bi-ban me-1"></i>Block</span>
-                {% elif rule.action == 'allow' %}
-                  <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Allow</span>
-                {% elif rule.action == 'require_mfa' %}
-                  <span class="badge bg-warning text-dark"><i class="bi bi-shield-lock me-1"></i>Require MFA</span>
-                {% elif rule.action == 'adjust_score' %}
-                  <span class="badge bg-info text-dark"><i class="bi bi-graph-up me-1"></i>Adjust Score ({{ rule.score_delta }})</span>
-                {% else %}
-                  <span class="badge bg-secondary">{{ rule.action }}</span>
-                {% endif %}
-              </td>
-              <td class="text-center">
-                <!-- Toggle Switch -->
-                <div class="form-check form-switch d-inline-block mb-0">
-                  <input
-                    class="form-check-input rule-toggle"
-                    type="checkbox"
-                    role="switch"
-                    id="ruleToggle{{ rule.id }}"
-                    data-rule-id="{{ rule.id }}"
-                    {% if rule.is_active %}checked{% endif %}
-                    style="cursor:pointer; width:2.5em; height:1.3em;">
-                  <label class="form-check-label visually-hidden" for="ruleToggle{{ rule.id }}">Toggle</label>
-                </div>
-              </td>
-              <td>
-                <span class="text-muted small">{{ rule.created_at }}</span>
-              </td>
-              <td class="text-center">
-                <button class="btn btn-sm btn-outline-danger delete-rule-btn" data-rule-id="{{ rule.id }}" title="Hapus Aturan">
-                  <i class="bi bi-trash3"></i>
-                </button>
-              </td>
-            </tr>
+    {% if current_user.role == 'security_engineer' %}
+    <button type="button" class="btn-dark-solid" style="height:34px;font-size:12.5px;" data-bs-toggle="modal" data-bs-target="#addRuleModal">
+      <i class="bi bi-plus-lg"></i> Tambah Aturan
+    </button>
+    {% endif %}
+  </div>
+  <div style="overflow-x:auto;">
+    <table class="stable">
+      <thead>
+        <tr>
+          <th>Nama Aturan</th>
+          <th>Field Kondisi</th>
+          <th>Operator</th>
+          <th>Nilai</th>
+          <th>Aksi Sistem</th>
+          <th style="text-align:center;">Aktif</th>
+          <th>Dibuat</th>
+          <th style="text-align:right;">Hapus</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for rule in rules %}
+        <tr>
+          <td style="font-weight:600;color:var(--text-primary);">{{ rule.rule_name }}</td>
+          <td><code>{{ rule.condition_field }}</code></td>
+          <td><span class="sbadge sbadge-neutral">{{ rule.condition_op }}</span></td>
+          <td><code>{{ rule.condition_value }}</code></td>
+          <td>
+            {% if rule.action == 'block' %}
+              <span class="sbadge sbadge-danger">Block</span>
+            {% elif rule.action == 'allow' %}
+              <span class="sbadge sbadge-ok">Allow</span>
+            {% elif rule.action == 'require_mfa' %}
+              <span class="sbadge sbadge-warn">Require MFA</span>
             {% else %}
-            <tr>
-              <td colspan="8" class="text-center text-muted py-5">
-                <i class="bi bi-clipboard-x fs-3 d-block mb-2"></i>
-                Belum ada aturan heuristik. Klik "Tambah Aturan Baru" untuk memulai.
-              </td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </div>
+              <span class="sbadge sbadge-info">Adjust ({{ rule.score_delta }})</span>
+            {% endif %}
+          </td>
+          <td style="text-align:center;">
+            <div class="form-check form-switch d-inline-block mb-0">
+              <input class="form-check-input rule-toggle" type="checkbox" role="switch"
+                     data-rule-id="{{ rule.id }}" {% if rule.is_active %}checked{% endif %}
+                     {% if current_user.role != 'security_engineer' %}disabled{% endif %}
+                     style="width:38px;height:20px;cursor:pointer;">
+            </div>
+          </td>
+          <td class="mono" style="font-size:12px;color:var(--text-faint);white-space:nowrap;">{{ rule.created_at }}</td>
+          <td style="text-align:right;">
+            {% if current_user.role == 'security_engineer' %}
+            <button type="button" class="btn-danger-ghost delete-rule-btn" data-rule-id="{{ rule.id }}" title="Hapus">
+              <i class="bi bi-trash3"></i>
+            </button>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="8" class="text-center py-5" style="color:var(--text-faint);">Belum ada aturan heuristik yang ditambahkan.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
   </div>
+</div>
 
-</div><!-- /container-fluid -->
-
-<!-- ============================================================
-     MODAL: Tambah Aturan Baru
-============================================================ -->
-<div class="modal fade" id="addRuleModal" tabindex="-1" aria-labelledby="addRuleModalLabel" aria-hidden="true">
+<!-- Modal Tambah Aturan -->
+<div class="modal fade" id="addRuleModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-lg modal-dialog-centered">
     <div class="modal-content">
-
-      <div class="modal-header bg-dark text-white">
-        <h5 class="modal-title" id="addRuleModalLabel">
-          <i class="bi bi-plus-circle-fill me-2 text-success"></i>Tambah Aturan Heuristik Baru
-        </h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
+      <div class="modal-header">
+        <h5 class="modal-title">Tambah Aturan Heuristik Baru</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
       </div>
-
-      <form method="POST" action="/api/policy/rules">
+      <form id="addRuleForm">
         <div class="modal-body">
           <div class="row g-3">
-
-            <!-- Nama Aturan -->
             <div class="col-12">
-              <label class="form-label fw-semibold" for="ruleName">Nama Aturan</label>
-              <input type="text" class="form-control" id="ruleName" name="rule_name"
-                     placeholder="cth: Blokir IP Korea Selatan"
-                     required maxlength="100">
+              <label class="slabel" for="ruleName">Nama Aturan</label>
+              <input type="text" class="sinput" id="ruleName" name="rule_name" placeholder="cth: Wajib MFA untuk RTT > 1200ms" required>
             </div>
-
-            <!-- Condition Field -->
             <div class="col-md-4">
-              <label class="form-label fw-semibold" for="conditionField">Field Kondisi</label>
-              <select class="form-select" id="conditionField" name="condition_field" required>
-                <option value="" disabled selected>— Pilih Field —</option>
-                <option value="is_attack_ip">is_attack_ip</option>
+              <label class="slabel" for="conditionField">Field Kondisi</label>
+              <select class="sinput" id="conditionField" name="condition_field" required>
                 <option value="country">country</option>
                 <option value="rtt_ms">rtt_ms</option>
+                <option value="is_attack_ip">is_attack_ip</option>
                 <option value="asn">asn</option>
                 <option value="browser">browser</option>
               </select>
             </div>
-
-            <!-- Condition Operator -->
             <div class="col-md-4">
-              <label class="form-label fw-semibold" for="conditionOp">Operator</label>
-              <select class="form-select" id="conditionOp" name="condition_op" required>
-                <option value="" disabled selected>— Pilih Operator —</option>
+              <label class="slabel" for="conditionOp">Operator</label>
+              <select class="sinput" id="conditionOp" name="condition_op" required>
                 <option value="equals">equals (=)</option>
                 <option value="greater_than">greater_than (&gt;)</option>
                 <option value="less_than">less_than (&lt;)</option>
                 <option value="in">in (daftar)</option>
               </select>
             </div>
-
-            <!-- Condition Value -->
             <div class="col-md-4">
-              <label class="form-label fw-semibold" for="conditionValue">Nilai</label>
-              <input type="text" class="form-control" id="conditionValue" name="condition_value"
-                     placeholder="cth: KR atau 500"
-                     required>
+              <label class="slabel" for="conditionValue">Nilai Kondisi</label>
+              <input type="text" class="sinput" id="conditionValue" name="condition_value" placeholder="cth: 1200 atau Russia" required>
             </div>
-
-            <!-- Action -->
             <div class="col-md-6">
-              <label class="form-label fw-semibold" for="ruleAction">Aksi</label>
-              <select class="form-select" id="ruleAction" name="action" required onchange="toggleScoreDelta(this.value)">
-                <option value="" disabled selected>— Pilih Aksi —</option>
-                <option value="block">🚫 Block</option>
-                <option value="allow">✅ Allow</option>
-                <option value="require_mfa">🔐 Require MFA</option>
-                <option value="adjust_score">📊 Adjust Score</option>
+              <label class="slabel" for="ruleAction">Aksi Sistem</label>
+              <select class="sinput" id="ruleAction" name="action" required onchange="toggleScoreDelta(this.value)">
+                <option value="block">Block</option>
+                <option value="require_mfa">Require MFA</option>
+                <option value="allow">Allow</option>
+                <option value="adjust_score">Adjust Score (+/-)</option>
               </select>
             </div>
-
-            <!-- Score Delta (hanya tampil jika adjust_score) -->
             <div class="col-md-6" id="scoreDeltaGroup" style="display:none;">
-              <label class="form-label fw-semibold" for="scoreDelta">
-                Score Delta <span class="text-muted small">(+/- nilai risiko)</span>
-              </label>
-              <input type="number" class="form-control" id="scoreDelta" name="score_delta"
-                     placeholder="cth: +20 atau -10" min="-100" max="100" step="1">
+              <label class="slabel" for="scoreDelta">Score Delta (+/-)</label>
+              <input type="number" class="sinput" id="scoreDelta" name="score_delta" placeholder="cth: 20" min="-100" max="100">
             </div>
-
-          </div><!-- /row -->
-        </div><!-- /modal-body -->
-
+          </div>
+        </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
-            <i class="bi bi-x-lg me-1"></i>Batal
-          </button>
-          <button type="submit" class="btn btn-dark">
-            <i class="bi bi-plus-circle-fill me-1"></i>Tambah Aturan
-          </button>
+          <button type="button" class="btn-ghost" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn-accent">Simpan Aturan</button>
         </div>
       </form>
-
     </div>
   </div>
 </div>
+{% endblock %}
 
-<!-- ============================================================
-     Scripts
-============================================================ -->
+{% block extra_js %}
 <script>
-// ---- Slider real-time update ----
 const mfaSlider   = document.getElementById('mfaSlider');
 const blockSlider = document.getElementById('blockSlider');
 const mfaVal      = document.getElementById('mfaValue');
@@ -337,59 +292,107 @@ const mfaMarker   = document.getElementById('mfaMarker');
 const blockMarker = document.getElementById('blockMarker');
 
 function updateZoneBar() {
-  const mfa   = parseInt(mfaSlider.value,   10);
+  const mfa   = parseInt(mfaSlider.value, 10);
   const block = parseInt(blockSlider.value, 10);
   const safeMfa   = Math.min(mfa, block);
   const mfaBlock  = Math.max(0, block - safeMfa);
-  const remaining = 100 - block;
+  const remaining = Math.max(0, 100 - block);
 
-  mfaVal.textContent   = mfa   + '%';
-  blockVal.textContent = block + '%';
-  mfaMarker.textContent   = '▲ MFA: '   + mfa   + '%';
-  blockMarker.textContent = '▲ Block: ' + block + '%';
+  mfaVal.textContent      = mfa + '%';
+  blockVal.textContent    = block + '%';
+  mfaMarker.textContent   = 'MFA: ' + mfa + '%';
+  blockMarker.textContent = 'Block: ' + block + '%';
 
-  document.getElementById('zoneSafe').style.width  = safeMfa  + '%';
+  document.getElementById('zoneSafe').style.width  = safeMfa + '%';
   document.getElementById('zoneMfa').style.width   = mfaBlock + '%';
   document.getElementById('zoneBlock').style.width = remaining + '%';
 
-  document.getElementById('zoneSafeLabel').textContent  = safeMfa  > 8 ? `AMAN (0–${safeMfa}%)`   : '';
-  document.getElementById('zoneMfaLabel').textContent   = mfaBlock > 5 ? `MFA (${safeMfa}–${block}%)`  : '';
-  document.getElementById('zoneBlockLabel').textContent = remaining > 5 ? `BLOKIR (${block}–100%)` : '';
+  document.getElementById('zoneSafeLabel').textContent  = safeMfa > 10  ? `ALLOW (0–${safeMfa}%)` : '';
+  document.getElementById('zoneMfaLabel').textContent   = mfaBlock > 10 ? `MFA (${safeMfa}–${block}%)` : '';
+  document.getElementById('zoneBlockLabel').textContent = remaining > 10 ? `BLOCK (${block}–100%)` : '';
 }
 
-mfaSlider.addEventListener('input',   updateZoneBar);
+mfaSlider.addEventListener('input', updateZoneBar);
 blockSlider.addEventListener('input', updateZoneBar);
-updateZoneBar(); // init
+updateZoneBar();
 
-// ---- Score Delta visibility ----
 function toggleScoreDelta(val) {
   const grp = document.getElementById('scoreDeltaGroup');
   grp.style.display = val === 'adjust_score' ? '' : 'none';
   document.getElementById('scoreDelta').required = val === 'adjust_score';
 }
 
-// ---- Rule Toggle ----
-document.querySelectorAll('.rule-toggle').forEach(toggle => {
-  toggle.addEventListener('change', function () {
-    const id = this.dataset.ruleId;
-    fetch(`/api/policy/rules/${id}/toggle`, {
+document.getElementById('thresholdForm').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  try {
+    const res = await fetch('/api/policy/thresholds', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ active: this.checked })
-    })
-    .then(r => { if (!r.ok) { this.checked = !this.checked; alert('Gagal mengubah status aturan.'); } })
-    .catch(() => { this.checked = !this.checked; alert('Error jaringan.'); });
+      body: JSON.stringify({
+        mfa_threshold:   parseFloat(mfaSlider.value),
+        block_threshold: parseFloat(blockSlider.value),
+        operation_mode:  document.getElementById('opMode').value
+      })
+    });
+    const data = await res.json();
+    if (res.ok && data.success) window.showToast(data.message, 'success');
+    else window.showToast(data.error || 'Gagal menyimpan konfigurasi.', 'error');
+  } catch {
+    window.showToast('Gagal terhubung ke server.', 'error');
+  }
+});
+
+const addRuleForm = document.getElementById('addRuleForm');
+if (addRuleForm) {
+  addRuleForm.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const payload = Object.fromEntries(new FormData(this).entries());
+    try {
+      const res = await fetch('/api/policy/rules', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        window.showToast(data.message, 'success');
+        setTimeout(() => location.reload(), 650);
+      } else {
+        window.showToast(data.error || 'Gagal menambah aturan.', 'error');
+      }
+    } catch {
+      window.showToast('Error jaringan.', 'error');
+    }
+  });
+}
+
+document.querySelectorAll('.rule-toggle').forEach(toggle => {
+  toggle.addEventListener('change', async function () {
+    const id = this.dataset.ruleId;
+    try {
+      const res = await fetch(`/api/policy/rules/${id}/toggle`, { method: 'POST' });
+      const data = await res.json();
+      if (res.ok && data.success) window.showToast('Status aturan diperbarui.', 'info');
+      else { this.checked = !this.checked; window.showToast(data.error || 'Gagal.', 'error'); }
+    } catch {
+      this.checked = !this.checked;
+      window.showToast('Error jaringan.', 'error');
+    }
   });
 });
 
-// ---- Rule Delete ----
 document.querySelectorAll('.delete-rule-btn').forEach(btn => {
-  btn.addEventListener('click', function () {
+  btn.addEventListener('click', async function () {
+    if (!confirm('Hapus aturan heuristik ini?')) return;
     const id = this.dataset.ruleId;
-    if (!confirm('Hapus aturan ini? Tindakan tidak dapat dibatalkan.')) return;
-    fetch(`/api/policy/rules/${id}`, { method: 'DELETE' })
-    .then(r => { if (r.ok) { this.closest('tr').remove(); } else { alert('Gagal menghapus aturan.'); } })
-    .catch(() => alert('Error jaringan.'));
+    try {
+      const res = await fetch(`/api/policy/rules/${id}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (res.ok && data.success) { this.closest('tr').remove(); window.showToast('Aturan dihapus.', 'success'); }
+      else window.showToast(data.error || 'Gagal menghapus.', 'error');
+    } catch {
+      window.showToast('Error jaringan.', 'error');
+    }
   });
 });
 </script>

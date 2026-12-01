@@ -141,9 +141,21 @@ def dashboard():
 
     # Top 5 negara serangan
     top_threats = query('''
-        SELECT country, COUNT(*) as cnt FROM login_logs 
-        WHERE is_account_takeover=1 AND country IS NOT NULL
+        SELECT country, COUNT(*) AS cnt FROM login_logs
+        WHERE (is_account_takeover=1 OR ai_decision='block')
+          AND country IS NOT NULL AND country != ''
         GROUP BY country ORDER BY cnt DESC LIMIT 5
+    ''', fetchall=True)
+
+    # Top ancaman / insiden terbaru
+    recent_incidents = query('''
+        SELECT i.id, i.title, i.severity, i.status, i.created_at,
+               l.user_id_target AS username, l.ip_address, l.country,
+               l.risk_score, l.ai_decision, l.timestamp
+        FROM incidents i
+        JOIN login_logs l ON l.id = i.log_id
+        ORDER BY i.created_at DESC
+        LIMIT 8
     ''', fetchall=True)
 
     # Data peta (geo)
@@ -156,8 +168,28 @@ def dashboard():
         total_logins=total_logins, total_ato=total_ato, total_blocked=total_blocked,
         total_mfa=total_mfa, total_allow=total_allow, total_attack_ip=total_attack_ip,
         open_incidents=open_incidents, decision_data=decision_data,
-        hourly=hourly, top_threats=top_threats, geo_data=geo_data
+        hourly=hourly, top_threats=top_threats, recent_incidents=recent_incidents,
+        geo_data=geo_data
     )
+
+@app.route('/api/dashboard/stats')
+@login_required
+def api_dashboard_stats():
+    total_logins   = query('SELECT COUNT(*) AS c FROM login_logs', fetchone=True)['c']
+    total_ato      = query('SELECT COUNT(*) AS c FROM login_logs WHERE is_account_takeover=1', fetchone=True)['c']
+    total_blocked  = query('SELECT COUNT(*) AS c FROM login_logs WHERE ai_decision="block"', fetchone=True)['c']
+    total_mfa      = query('SELECT COUNT(*) AS c FROM login_logs WHERE ai_decision="challenge_mfa"', fetchone=True)['c']
+    total_allow    = query('SELECT COUNT(*) AS c FROM login_logs WHERE ai_decision="allow"', fetchone=True)['c']
+    open_incidents = query('SELECT COUNT(*) AS c FROM incidents WHERE status IN ("open","investigating")', fetchone=True)['c']
+    return jsonify({
+        'total_logins': total_logins,
+        'total_ato': total_ato,
+        'total_blocked': total_blocked,
+        'total_mfa': total_mfa,
+        'total_allow': total_allow,
+        'open_incidents': open_incidents,
+        'decision_data': [total_allow, total_mfa, total_blocked]
+    })
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # [2] LIVE LOGIN MONITOR
@@ -261,24 +293,52 @@ def api_simulate():
             feature_contributions.append({"feature": "rtt_ms", "contribution": delta,
                                            "note": f"RTT sangat tinggi: {rtt_ms}ms > 3000ms threshold (+{delta}%)"})
         elif rtt_ms > 1500:
-            delta = 15.0
+            delta = 20.0
             score += delta
             feature_contributions.append({"feature": "rtt_ms", "contribution": delta,
                                            "note": f"RTT tinggi: {rtt_ms}ms > 1500ms (+{delta}%)"})
-        # Rule: Negara berisiko tinggi
+        elif rtt_ms > 150:
+            delta = 10.0
+            score += delta
+            feature_contributions.append({"feature": "rtt_ms", "contribution": delta,
+                                           "note": f"Latensi jaringan internasional: {rtt_ms}ms (+{delta}%)"})
+
+        # Rule: Negara berisiko tinggi / Anomali Lintas Negara
         HIGH_RISK_COUNTRIES = ['Russia','Ukraine','North Korea','Iran','Belarus']
         if country in HIGH_RISK_COUNTRIES:
-            delta = 20.0
+            delta = 25.0
             score += delta
-            feature_contributions.append({"feature": "country", "contribution": delta,
-                                           "note": f"{country} masuk daftar negara berisiko tinggi (+{delta}%)"})
+            feature_contributions.append({"feature": "country_high_risk", "contribution": delta,
+                                           "note": f"{country} masuk daftar negara berisiko tinggi siber (+{delta}%)"})
+        elif country not in ['Indonesia', 'Unknown']:
+            delta = 15.0
+            score += delta
+            feature_contributions.append({"feature": "cross_border_login", "contribution": delta,
+                                           "note": f"Login anomali lintas negara ({country}) (+{delta}%)"})
         # Rule: Browser lawas
         if 'IE 11' in browser or 'IE11' in browser:
             delta = 10.0
             score += delta
             feature_contributions.append({"feature": "browser", "contribution": delta,
                                            "note": "Browser sangat lawas (IE11) — jarang digunakan user sah (+10%)"})
-        # Base score acak-ish berdasarkan kombinasi
+        # Rule: Reputasi IP / ASN (Blacklist & Whitelist)
+        rep_hits = query('''
+            SELECT type, entry_value, entry_type FROM ip_reputation
+            WHERE entry_value=%s OR (%s != '' AND entry_value=%s)
+        ''', (ip_address, asn, asn), fetchall=True)
+        for rep in rep_hits:
+            if rep['type'] == 'blacklist':
+                delta = 40.0
+                score += delta
+                feature_contributions.append({"feature": "ip_reputation", "contribution": delta,
+                                               "note": f"{rep['entry_value']} ada di Blacklist (+40%)"})
+            elif rep['type'] == 'whitelist':
+                delta = -25.0
+                score += delta
+                feature_contributions.append({"feature": "ip_reputation", "contribution": delta,
+                                               "note": f"{rep['entry_value']} ada di Whitelist terpercaya (-25%)"})
+
+        # Base score konsisten berdasarkan kombinasi telemetri
         import hashlib
         combo_hash = int(hashlib.md5(f"{ip_address}{asn}{country}".encode()).hexdigest()[:4], 16)
         base = (combo_hash % 25)  # 0-24
@@ -287,7 +347,7 @@ def api_simulate():
             feature_contributions.append({"feature": "telemetry_baseline", "contribution": float(base),
                                            "note": f"Skor baseline dari kombinasi telemetri IP/ASN/Lokasi (+{base}%)"})
 
-        score = min(score, 100.0)
+        score = max(0.0, min(score, 100.0))
 
         # Tentukan keputusan
         policy = query('SELECT * FROM policy_thresholds ORDER BY id DESC LIMIT 1', fetchone=True)
@@ -304,8 +364,79 @@ def api_simulate():
             decision = 'allow'
             risk_level = 'low'
 
-        log_audit('simulate', 'simulator', None,
-                  f"Simulasi: IP={ip_address}, Skor={score:.1f}%, Keputusan={decision}")
+        # Simpan hasil simulasi ke login_logs agar tercatat di sistem
+        target_user = session.get('username', 'user_simulasi')
+        log_id = query('''
+            INSERT INTO login_logs (
+                timestamp, user_id_target, ip_address, asn, country, region, city,
+                device_type, os, browser, rtt_ms, is_attack_ip, login_success,
+                risk_score, risk_level, ai_decision, model_used, is_account_takeover
+            ) VALUES (
+                NOW(), %s, %s, %s, %s, %s, %s,
+                %s, %s, %s, %s, %s, %s,
+                %s, %s, %s, %s, %s
+            )
+        ''', (
+            target_user, ip_address, asn, country, country, country,
+            device_type, os_name, browser, rtt_ms, is_attack_ip,
+            1 if decision == 'allow' else 0,
+            score, risk_level, decision, model_choice,
+            1 if decision == 'block' else 0
+        ))
+
+        # Jika berisiko (Block / Challenge MFA), otomatis buat tiket di tabel incidents
+        incident_id = None
+        if decision == 'block':
+            severity = 'critical' if score >= 85 else 'high'
+            incident_id = query('''
+                INSERT INTO incidents (
+                    log_id, title, severity, status, description, behavioral_note
+                ) VALUES (
+                    %s, %s, %s, 'open', %s, %s
+                )
+            ''', (
+                log_id,
+                f"Deteksi ATO ({country}) - IP {ip_address}",
+                severity,
+                f"Upaya login berbahaya dideteksi oleh model {model_choice} dengan skor risiko {score:.1f}%. Keputusan AI: BLOKIR.",
+                f"Telemetri: RTT={rtt_ms}ms, ASN={asn}, Device={device_type}, OS={os_name}, Browser={browser}, Attack IP={'Ya' if is_attack_ip else 'Tidak'}."
+            ))
+            if incident_id:
+                query('''
+                    INSERT INTO incident_actions (incident_id, action_type, note, executed_by)
+                    VALUES (%s, 'add_note', %s, %s)
+                ''', (
+                    incident_id,
+                    f"AI otomatis memblokir akses login dan menerbitkan tiket insiden #{incident_id}.",
+                    session.get('user_id')
+                ))
+        elif decision == 'challenge_mfa':
+            severity = 'medium'
+            incident_id = query('''
+                INSERT INTO incidents (
+                    log_id, title, severity, status, description, behavioral_note
+                ) VALUES (
+                    %s, %s, %s, 'open', %s, %s
+                )
+            ''', (
+                log_id,
+                f"Anomali Login MFA ({country}) - IP {ip_address}",
+                severity,
+                f"Login mencurigakan dideteksi oleh model {model_choice} dengan skor risiko {score:.1f}%. Keputusan AI: CHALLENGE MFA.",
+                f"Telemetri: RTT={rtt_ms}ms, ASN={asn}, Device={device_type}, OS={os_name}, Browser={browser}."
+            ))
+            if incident_id:
+                query('''
+                    INSERT INTO incident_actions (incident_id, action_type, note, executed_by)
+                    VALUES (%s, 'add_note', %s, %s)
+                ''', (
+                    incident_id,
+                    f"AI mewajibkan verifikasi MFA bertingkat pada insiden #{incident_id}.",
+                    session.get('user_id')
+                ))
+
+        log_audit('simulate', 'simulator', str(incident_id) if incident_id else str(log_id),
+                  f"Simulasi: IP={ip_address}, Skor={score:.1f}%, Keputusan={decision}" + (f", Insiden #{incident_id}" if incident_id else ""))
 
         return jsonify({
             'success': True,
@@ -313,6 +444,8 @@ def api_simulate():
             'risk_level': risk_level,
             'decision': decision,
             'model_used': model_choice,
+            'incident_id': incident_id,
+            'log_id': log_id,
             'contributions': feature_contributions
         })
     except Exception as e:
@@ -346,7 +479,10 @@ def incidents():
 @login_required
 def incident_detail(inc_id):
     inc = query('''
-        SELECT i.*, l.*, u.nama AS assignee_name
+        SELECT l.*, i.id AS id, i.log_id, i.title, i.severity, i.status AS status,
+               i.assigned_to, i.description, i.behavioral_note,
+               i.created_at AS created_at, i.updated_at, i.resolved_at,
+               l.timestamp AS login_time, u.nama AS assignee_name
         FROM incidents i JOIN login_logs l ON l.id=i.log_id
         LEFT JOIN users u ON u.id=i.assigned_to
         WHERE i.id=%s
@@ -362,11 +498,12 @@ def incident_detail(inc_id):
 @app.route('/incidents/<int:inc_id>/action', methods=['POST'])
 @login_required
 def incident_action(inc_id):
-    action_type = request.form.get('action_type')
-    note        = request.form.get('note', '')
+    payload     = request.get_json(silent=True) or request.form
+    action_type = payload.get('action_type')
+    note        = payload.get('note', '')
     allowed     = ['revoke_session','force_reset_password','lock_account','unlock_account','add_note']
     if action_type not in allowed:
-        return jsonify({'success': False, 'error': 'Invalid action'})
+        return jsonify({'success': False, 'error': 'Invalid action'}), 400
     query('INSERT INTO incident_actions (incident_id, action_type, note, executed_by) VALUES (%s,%s,%s,%s)',
           (inc_id, action_type, note, session['user_id']))
     log_audit('incident_action', 'incidents', str(inc_id), f"Aksi: {action_type}")
@@ -375,9 +512,12 @@ def incident_action(inc_id):
 @app.route('/incidents/<int:inc_id>/status', methods=['POST'])
 @login_required
 def update_incident_status(inc_id):
-    new_status = request.form.get('status')
+    payload    = request.get_json(silent=True) or request.form
+    new_status = payload.get('status')
+    if new_status == 'in_progress':
+        new_status = 'investigating'
     if new_status not in ('open','investigating','resolved','false_positive'):
-        return jsonify({'success': False, 'error': 'Status tidak valid'})
+        return jsonify({'success': False, 'error': 'Status tidak valid'}), 400
     resolved_at = 'NOW()' if new_status == 'resolved' else 'NULL'
     query(f'UPDATE incidents SET status=%s, resolved_at={resolved_at} WHERE id=%s', (new_status, inc_id))
     query('INSERT INTO incident_actions (incident_id, action_type, note, executed_by) VALUES (%s,"status_change",%s,%s)',
@@ -391,19 +531,28 @@ def update_incident_status(inc_id):
 @app.route('/models')
 @login_required
 def models():
-    metrics = query('SELECT * FROM model_metrics ORDER BY trained_at DESC', fetchall=True)
+    metrics = query('SELECT * FROM model_metrics ORDER BY is_active DESC, trained_at DESC', fetchall=True)
     return render_template('models.html', metrics=metrics)
 
 @app.route('/api/models/switch', methods=['POST'])
 @login_required
 @role_required('security_engineer')
 def switch_model():
-    model_name = request.form.get('model_name', '').lower().replace(' ', '_')
+    payload = request.get_json(silent=True) or request.form
+    model_id = payload.get('model_id')
+    model_name = (payload.get('model_name') or '').lower().replace(' ', '_')
+    if model_id and not model_name:
+        row = query('SELECT id, model_name FROM model_metrics WHERE id=%s', (model_id,), fetchone=True)
+        if row:
+            model_name = row['model_name'].lower().replace(' ', '_')
     if model_name not in ('xgboost', 'random_forest'):
-        return jsonify({'success': False, 'error': 'Model tidak valid'})
+        return jsonify({'success': False, 'error': 'Model tidak valid'}), 400
+    db_model_label = 'XGBoost' if model_name == 'xgboost' else 'Random Forest'
     query('UPDATE policy_thresholds SET active_model=%s WHERE id=1', (model_name,))
-    log_audit('switch_model', 'policy_thresholds', '1', f'Model aktif diubah ke: {model_name}')
-    return jsonify({'success': True, 'message': f'Model aktif diubah ke {model_name}.'})
+    query('UPDATE model_metrics SET is_active=0')
+    query('UPDATE model_metrics SET is_active=1 WHERE LOWER(REPLACE(model_name, " ", "_"))=%s', (model_name,))
+    log_audit('switch_model', 'policy_thresholds', '1', f'Model aktif diubah ke: {db_model_label}')
+    return jsonify({'success': True, 'message': f'Model aktif berhasil diubah ke {db_model_label}.'})
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # [6] ADAPTIVE POLICY & RULE ENGINE
@@ -419,24 +568,32 @@ def policy():
 @login_required
 @role_required('security_engineer')
 def update_thresholds():
-    mfa_t = request.form.get('mfa_threshold', 30, type=float)
-    blk_t = request.form.get('block_threshold', 70, type=float)
-    mode  = request.form.get('operation_mode', 'active')
+    payload = request.get_json(silent=True) or request.form
+    mfa_t = float(payload.get('mfa_threshold', 30))
+    blk_t = float(payload.get('block_threshold', 70))
+    mode  = payload.get('operation_mode', 'active')
+    if mfa_t >= blk_t:
+        return jsonify({'success': False, 'error': 'MFA Threshold harus lebih kecil dari Block Threshold.'}), 400
+    if mode not in ('passive', 'active'):
+        return jsonify({'success': False, 'error': 'Mode operasi tidak valid.'}), 400
     query('UPDATE policy_thresholds SET mfa_threshold=%s, block_threshold=%s, operation_mode=%s, updated_by=%s WHERE id=1',
           (mfa_t, blk_t, mode, session['user_id']))
-    log_audit('change_threshold', 'policy_thresholds', '1', f'MFA:{mfa_t}% Block:{blk_t}%')
+    log_audit('change_threshold', 'policy_thresholds', '1', f'MFA:{mfa_t}% Block:{blk_t}% Mode:{mode}')
     return jsonify({'success': True, 'message': 'Konfigurasi ambang batas berhasil disimpan.'})
 
 @app.route('/api/policy/rules', methods=['POST'])
 @login_required
 @role_required('security_engineer')
 def add_rule():
-    r = request.form
+    r = request.get_json(silent=True) or request.form
+    rule_name = (r.get('rule_name') or '').strip()
+    if not rule_name or not r.get('condition_field') or not r.get('condition_op') or not r.get('condition_value') or not r.get('action'):
+        return jsonify({'success': False, 'error': 'Semua field aturan wajib diisi.'}), 400
     query('''INSERT INTO policy_rules (rule_name, condition_field, condition_op, condition_value, action, score_delta, created_by)
              VALUES (%s,%s,%s,%s,%s,%s,%s)''',
-          (r.get('rule_name'), r.get('condition_field'), r.get('condition_op'),
+          (rule_name, r.get('condition_field'), r.get('condition_op'),
            r.get('condition_value'), r.get('action'), r.get('score_delta') or None, session['user_id']))
-    log_audit('add_rule', 'policy_rules', None, f"Aturan baru: {r.get('rule_name')}")
+    log_audit('add_rule', 'policy_rules', None, f"Aturan baru: {rule_name}")
     return jsonify({'success': True, 'message': 'Aturan keamanan berhasil ditambahkan.'})
 
 @app.route('/api/policy/rules/<int:rule_id>/toggle', methods=['POST'])
@@ -473,19 +630,20 @@ def reputation():
 @login_required
 @role_required('security_engineer','soc_analyst')
 def add_reputation():
-    rep_type    = request.form.get('type')
-    entry_value = request.form.get('entry_value', '').strip()
-    entry_type  = request.form.get('entry_type', 'ip')
-    reason      = request.form.get('reason', '')
+    payload     = request.get_json(silent=True) or request.form
+    rep_type    = payload.get('type') or payload.get('list_type')
+    entry_value = (payload.get('entry_value') or '').strip()
+    entry_type  = payload.get('entry_type', 'ip')
+    reason      = (payload.get('reason') or '').strip()
     if not entry_value or rep_type not in ('whitelist', 'blacklist'):
-        return jsonify({'success': False, 'error': 'Data tidak lengkap'})
+        return jsonify({'success': False, 'error': 'Data tidak lengkap'}), 400
     try:
         query('INSERT INTO ip_reputation (type, entry_value, entry_type, reason, added_by) VALUES (%s,%s,%s,%s,%s)',
               (rep_type, entry_value, entry_type, reason, session['user_id']))
         log_audit(f'add_{rep_type}', 'ip_reputation', None, f'{rep_type}: {entry_value}')
         return jsonify({'success': True, 'message': f'Entri {rep_type} berhasil ditambahkan.'})
-    except Exception as e:
-        return jsonify({'success': False, 'error': 'Entri sudah ada atau terjadi kesalahan.'})
+    except Exception:
+        return jsonify({'success': False, 'error': 'Entri sudah ada atau terjadi kesalahan.'}), 400
 
 @app.route('/api/reputation/<int:rep_id>', methods=['DELETE'])
 @login_required
@@ -509,37 +667,65 @@ def settings():
 @login_required
 @role_required('security_engineer')
 def add_user():
-    username  = request.form.get('username', '').strip()
-    nama      = request.form.get('nama', '').strip()
-    email     = request.form.get('email', '').strip()
-    role      = request.form.get('role', 'auditor')
-    password  = request.form.get('password', '')
-    if not all([username, nama, email, password]):
-        return jsonify({'success': False, 'error': 'Semua field wajib diisi.'})
+    payload   = request.get_json(silent=True) or request.form
+    username  = (payload.get('username') or '').strip()
+    nama      = (payload.get('nama') or '').strip()
+    email     = (payload.get('email') or '').strip()
+    role      = payload.get('role', 'auditor')
+    password  = payload.get('password', '')
+    if not all([username, nama, password]):
+        return jsonify({'success': False, 'error': 'Username, nama, dan password wajib diisi.'}), 400
     if role not in ('security_engineer', 'soc_analyst', 'auditor'):
-        return jsonify({'success': False, 'error': 'Role tidak valid.'})
+        return jsonify({'success': False, 'error': 'Role tidak valid.'}), 400
     hashed = generate_password_hash(password)
     try:
         query('INSERT INTO users (username, password, nama, role, email) VALUES (%s,%s,%s,%s,%s)',
-              (username, hashed, nama, role, email))
+              (username, hashed, nama, role, email or None))
         log_audit('add_user', 'users', None, f'User baru: {username} ({role})')
         return jsonify({'success': True, 'message': f'User "{username}" berhasil ditambahkan.'})
-    except Exception as e:
-        return jsonify({'success': False, 'error': 'Username atau email sudah digunakan.'})
+    except Exception:
+        return jsonify({'success': False, 'error': 'Username atau email sudah digunakan.'}), 400
+
+@app.route('/api/settings/users/<int:user_id>', methods=['POST'])
+@login_required
+@role_required('security_engineer')
+def edit_user(user_id):
+    payload   = request.get_json(silent=True) or request.form
+    username  = (payload.get('username') or '').strip()
+    nama      = (payload.get('nama') or '').strip()
+    email     = (payload.get('email') or '').strip()
+    role      = payload.get('role', 'auditor')
+    password  = payload.get('password', '')
+    if not all([username, nama]):
+        return jsonify({'success': False, 'error': 'Username dan nama wajib diisi.'}), 400
+    if role not in ('security_engineer', 'soc_analyst', 'auditor'):
+        return jsonify({'success': False, 'error': 'Role tidak valid.'}), 400
+    try:
+        if password:
+            hashed = generate_password_hash(password)
+            query('UPDATE users SET username=%s, nama=%s, email=%s, role=%s, password=%s WHERE id=%s',
+                  (username, nama, email or None, role, hashed, user_id))
+        else:
+            query('UPDATE users SET username=%s, nama=%s, email=%s, role=%s WHERE id=%s',
+                  (username, nama, email or None, role, user_id))
+        log_audit('edit_user', 'users', str(user_id), f'Update user: {username} ({role})')
+        return jsonify({'success': True, 'message': f'Data user "{username}" berhasil diperbarui.'})
+    except Exception:
+        return jsonify({'success': False, 'error': 'Gagal memperbarui user (username mungkin sudah dipakai).'}), 400
 
 @app.route('/api/settings/users/<int:user_id>/toggle', methods=['POST'])
 @login_required
 @role_required('security_engineer')
 def toggle_user(user_id):
     if user_id == session.get('user_id'):
-        return jsonify({'success': False, 'error': 'Tidak bisa menonaktifkan akun sendiri.'})
+        return jsonify({'success': False, 'error': 'Tidak bisa menonaktifkan akun sendiri.'}), 400
     user = query('SELECT is_active FROM users WHERE id=%s', (user_id,), fetchone=True)
     if not user:
-        return jsonify({'success': False, 'error': 'User tidak ditemukan.'})
+        return jsonify({'success': False, 'error': 'User tidak ditemukan.'}), 404
     new_state = 0 if user['is_active'] else 1
     query('UPDATE users SET is_active=%s WHERE id=%s', (new_state, user_id))
     log_audit('toggle_user', 'users', str(user_id), f'Status → {"Aktif" if new_state else "Nonaktif"}')
-    return jsonify({'success': True, 'is_active': new_state})
+    return jsonify({'success': True, 'is_active': new_state, 'message': f'User berhasil {"diaktifkan" if new_state else "dinonaktifkan"}.'})
 
 @app.route('/audit')
 @login_required

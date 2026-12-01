@@ -1,486 +1,348 @@
 {% extends "base.html" %}
 
-{% block page_title %}Pengaturan &amp; Manajemen User{% endblock %}
+{% block title %}Manajemen User — AI-SecurAuth{% endblock %}
+{% block page_title %}Manajemen User{% endblock %}
 
 {% block extra_css %}
 <style>
-  /* ── Card ── */
-  .pcard {
-    background: var(--canvas);
-    border-radius: var(--r-md);
-    border: 1px solid var(--hairline);
-    overflow: hidden;
-  }
-  .pcard-header {
-    padding: 16px 20px;
-    border-bottom: 1px solid var(--hairline);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-  .pcard-title {
-    font-size: 15px;
-    font-weight: 700;
-    color: var(--ink);
-    margin: 0;
-  }
-
-  /* ── Table ── */
-  .user-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 13.5px;
-  }
-  .user-table thead th {
-    padding: 11px 16px;
-    text-align: left;
+  .u-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--text-primary);
+    color: #fff;
     font-size: 11px;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    color: var(--mute);
-    background: var(--surface-card);
-    border-bottom: 1px solid var(--hairline);
-    white-space: nowrap;
-  }
-  .user-table tbody tr:nth-child(odd)  { background: var(--canvas); }
-  .user-table tbody tr:nth-child(even) { background: var(--surface-soft); }
-  .user-table tbody tr:hover { background: #f0f0ec; }
-  .user-table tbody td {
-    padding: 11px 16px;
-    color: var(--body-text);
-    border-bottom: 1px solid var(--hairline);
-    vertical-align: middle;
-  }
-  .user-table tbody tr:last-child td { border-bottom: none; }
-
-  /* ── Badge ── */
-  .badge-pill {
     display: inline-flex;
     align-items: center;
-    padding: 2px 10px;
-    border-radius: var(--r-full);
-    font-size: 11px;
-    font-weight: 600;
+    justify-content: center;
     text-transform: uppercase;
-    letter-spacing: 0.4px;
-    white-space: nowrap;
+    margin-right: 10px;
+    flex-shrink: 0;
   }
-  .role-security_engineer { background: #fde8e8; color: #9e0a0a; }
-  .role-soc_analyst        { background: #fef3c7; color: #78350f; }
-  .role-auditor            { background: var(--surface-card); color: var(--mute); }
-  .role-admin              { background: #fde8e8; color: #9e0a0a; }
-
-  .status-active   { background: #c7f0da; color: #103c25; }
-  .status-inactive { background: var(--surface-card); color: var(--mute); }
-
-  /* ── Action buttons in table ── */
-  .btn-sm-pint {
-    padding: 4px 10px;
-    border-radius: var(--r-md);
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    border: none;
-    transition: background 0.15s;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    text-decoration: none;
-  }
-  .btn-sm-edit {
-    background: var(--secondary-bg);
-    color: var(--ink);
-  }
-  .btn-sm-edit:hover { background: #d8d8d3; color: var(--ink); }
-  .btn-sm-deactivate {
-    background: #fde8e8;
-    color: #9e0a0a;
-  }
-  .btn-sm-deactivate:hover { background: #fcc; }
-  .btn-sm-activate {
-    background: #c7f0da;
-    color: #103c25;
-  }
-  .btn-sm-activate:hover { background: #a8e6c8; }
-
-  /* ── Modal ── */
-  .modal-content {
-    border-radius: var(--r-lg) !important;
-    border: 1px solid var(--hairline) !important;
-    overflow: hidden;
-  }
-  .modal-header {
-    background: var(--canvas);
-    border-bottom: 1px solid var(--hairline);
-    padding: 20px 24px;
-  }
-  .modal-title {
-    font-weight: 700;
-    font-size: 16px;
-    color: var(--ink);
-  }
-  .modal-body { padding: 24px; background: var(--canvas); }
-  .modal-footer {
-    background: var(--canvas);
-    border-top: 1px solid var(--hairline);
-    padding: 16px 24px;
-    gap: 10px;
-  }
-
-  /* ── Form controls in modal ── */
-  .form-label-sm {
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--mute);
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
-    margin-bottom: 4px;
-    display: block;
-  }
-  .input-pint {
-    width: 100%;
-    padding: 9px 12px;
-    border: 1px solid var(--hairline);
-    border-radius: var(--r-md);
-    background: var(--canvas);
-    color: var(--ink);
-    font-size: 14px;
-    font-family: inherit;
-    transition: border-color 0.15s, box-shadow 0.15s;
-    outline: none;
-  }
-  .input-pint:focus {
-    border-color: var(--pint-red);
-    box-shadow: 0 0 0 3px rgba(230, 0, 35, 0.1);
-  }
-  select.input-pint { appearance: auto; }
-
-  /* ── Modal form grid ── */
   .modal-form-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 14px;
   }
   .modal-form-grid .full { grid-column: 1 / -1; }
-
-  /* ── Empty state ── */
-  .empty-state {
-    text-align: center;
-    padding: 48px 16px;
-    color: var(--ash);
-  }
-  .empty-state i { font-size: 36px; display: block; margin-bottom: 10px; }
-  .empty-state p { margin: 0; font-size: 14px; }
-
-  /* ── User avatar ── */
-  .user-avatar {
-    width: 30px;
-    height: 30px;
-    border-radius: var(--r-full);
-    background: var(--pint-red);
-    color: #fff;
-    font-size: 12px;
-    font-weight: 700;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    text-transform: uppercase;
-    margin-right: 8px;
-    flex-shrink: 0;
-  }
-  .user-cell { display: flex; align-items: center; }
+  @media (max-width: 576px) { .modal-form-grid { grid-template-columns: 1fr; } }
 </style>
 {% endblock %}
 
 {% block content %}
-
-<!-- ── Users Card ── -->
-<div class="pcard">
-  <div class="pcard-header">
-    <h5 class="pcard-title"><i class="bi bi-people-fill me-2"></i>Daftar User</h5>
-    <button class="btn-primary-pint" data-bs-toggle="modal" data-bs-target="#modalTambahUser">
-      <i class="bi bi-person-plus-fill"></i> + Tambah User
+<div class="doc-header">
+  <div>
+    <div class="doc-eyebrow">Administrasi Sistem</div>
+    <h1 class="doc-title">Pengaturan &amp; Manajemen User</h1>
+    <p class="doc-subtitle">Pengelolaan akun operator beserta kontrol hak akses Role-Based Access Control (RBAC)</p>
+  </div>
+  <div class="doc-actions">
+    <button type="button" class="btn-accent" data-bs-toggle="modal" data-bs-target="#modalTambahUser">
+      <i class="bi bi-person-plus"></i> Tambah User
     </button>
   </div>
+</div>
 
-  {% if users_list %}
+<!-- Penjelasan Fitur -->
+<div class="feature-guide">
+  <div class="feature-guide-head">
+    <div>
+      <div class="feature-guide-title"><i class="bi bi-people"></i> Tentang Fitur Manajemen User &amp; RBAC</div>
+      <p class="feature-guide-desc">
+        Mengatur siapa saja yang berhak masuk ke AI-SecurAuth serta membatasi wewenang masing-masing peran (Role-Based Access Control) demi prinsip <em>least privilege</em>.
+      </p>
+    </div>
+    <button type="button" class="feature-guide-toggle" onclick="toggleGuide(this)">
+      <i class="bi bi-info-circle"></i> Detail Hak Akses
+    </button>
+  </div>
+  <div class="feature-guide-details">
+    <div class="guide-point">
+      <strong>1. Security Engineer</strong>
+      <span>Akses penuh: dapat mengubah model ML aktif, ambang batas kebijakan, reputasi IP, serta menambah atau menonaktifkan akun user.</span>
+    </div>
+    <div class="guide-point">
+      <strong>2. SOC Analyst</strong>
+      <span>Fokus operasional: memantau dashboard &amp; live monitor, menjalankan simulator, menginvestigasi insiden, dan menambah entri reputasi IP.</span>
+    </div>
+    <div class="guide-point">
+      <strong>3. Auditor</strong>
+      <span>Akses baca &amp; pengawasan: dapat memeriksa dashboard, daftar insiden, metrik model, serta Audit Trail tanpa mengubah konfigurasi sistem.</span>
+    </div>
+  </div>
+</div>
+
+<!-- Segmented Tabs -->
+<div class="seg-tabs">
+  <a href="{{ url_for('settings') }}" class="seg-tab active">Daftar User</a>
+  <a href="{{ url_for('audit') }}" class="seg-tab">Audit Trail</a>
+</div>
+
+<!-- Users Table -->
+<div class="scard">
+  <div class="scard-head">
+    <div>
+      <h6 class="scard-title">Akun Pengguna Terdaftar</h6>
+      <p class="scard-sub">Kelola profil akun, ubah peran RBAC, atau aktifkan/nonaktifkan akses pengguna</p>
+    </div>
+    <span class="sbadge sbadge-neutral tabular">{{ users_list | length }} akun</span>
+  </div>
   <div style="overflow-x:auto;">
-    <table class="user-table">
+    <table class="stable">
       <thead>
         <tr>
           <th>Username</th>
-          <th>Nama</th>
-          <th>Role</th>
+          <th>Nama Lengkap</th>
+          <th>Peran (Role)</th>
           <th>Email</th>
           <th>Status</th>
           <th>Dibuat</th>
-          <th>Aksi</th>
+          <th style="text-align:right;">Aksi</th>
         </tr>
       </thead>
       <tbody>
         {% for u in users_list %}
         <tr>
-          <!-- Username -->
           <td>
-            <div class="user-cell">
-              <div class="user-avatar">{{ u.username[0] }}</div>
-              <span style="font-weight:600;color:var(--ink);">{{ u.username }}</span>
+            <div class="d-flex align-items-center">
+              <div class="u-avatar">{{ u.username[0] }}</div>
+              <span style="font-weight:600;color:var(--text-primary);">{{ u.username }}</span>
             </div>
           </td>
-
-          <!-- Nama -->
           <td>{{ u.nama or '—' }}</td>
-
-          <!-- Role -->
           <td>
-            <span class="badge-pill role-{{ u.role }}">{{ u.role | replace('_', ' ') }}</span>
-          </td>
-
-          <!-- Email -->
-          <td style="color:var(--mute);font-size:13px;">{{ u.email or '—' }}</td>
-
-          <!-- Status -->
-          <td>
-            {% if u.is_active %}
-              <span class="badge-pill status-active">Aktif</span>
+            {% if u.role == 'security_engineer' %}
+              <span class="sbadge sbadge-info">Security Engineer</span>
+            {% elif u.role == 'soc_analyst' %}
+              <span class="sbadge sbadge-warn">SOC Analyst</span>
             {% else %}
-              <span class="badge-pill status-inactive">Nonaktif</span>
+              <span class="sbadge sbadge-neutral">Auditor</span>
             {% endif %}
           </td>
-
-          <!-- Created at -->
-          <td style="font-size:12px;color:var(--ash);white-space:nowrap;">
-            {{ u.created_at }}
-          </td>
-
-          <!-- Aksi -->
+          <td style="color:var(--text-muted);font-size:12.5px;">{{ u.email or '—' }}</td>
           <td>
-            <div style="display:flex;gap:6px;align-items:center;">
-              <button class="btn-sm-pint btn-sm-edit"
-                      onclick="openEditModal({{ u | tojson }})"
-                      title="Edit user">
-                <i class="bi bi-pencil"></i> Edit
+            {% if u.is_active %}
+              <span class="sbadge sbadge-ok">Aktif</span>
+            {% else %}
+              <span class="sbadge sbadge-neutral">Nonaktif</span>
+            {% endif %}
+          </td>
+          <td class="mono tabular" style="font-size:12px;color:var(--text-faint);white-space:nowrap;">{{ u.created_at }}</td>
+          <td style="text-align:right;">
+            <div class="d-inline-flex gap-2 align-items-center">
+              <button type="button" class="btn-ghost" style="height:30px;padding:0 10px;font-size:12px;"
+                      onclick='openEditModal({{ u | tojson }})'>
+                Edit
               </button>
-              {% if u.is_active %}
-              <form method="POST" action="/api/settings/users/{{ u.id }}/toggle"
-                    style="margin:0;" onsubmit="return confirm('Nonaktifkan user {{ u.username }}?');">
-                <input type="hidden" name="action" value="deactivate" />
-                <button type="submit" class="btn-sm-pint btn-sm-deactivate" title="Nonaktifkan">
-                  <i class="bi bi-person-dash"></i> Nonaktifkan
+              {% if u.id != current_user.id %}
+                <button type="button"
+                        class="{% if u.is_active %}btn-danger-ghost{% else %}btn-ghost{% endif %}"
+                        style="height:30px;padding:0 10px;font-size:12px;"
+                        onclick="toggleUser({{ u.id }}, '{{ u.username }}', {{ u.is_active }})">
+                  {% if u.is_active %}Nonaktifkan{% else %}Aktifkan{% endif %}
                 </button>
-              </form>
               {% else %}
-              <form method="POST" action="/api/settings/users/{{ u.id }}/toggle"
-                    style="margin:0;">
-                <input type="hidden" name="action" value="activate" />
-                <button type="submit" class="btn-sm-pint btn-sm-activate" title="Aktifkan">
-                  <i class="bi bi-person-check"></i> Aktifkan
-                </button>
-              </form>
+                <span class="sbadge sbadge-neutral">Sesi Aktif</span>
               {% endif %}
             </div>
           </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7" class="text-center py-5" style="color:var(--text-faint);">Belum ada user terdaftar.</td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
-  {% else %}
-  <div class="empty-state">
-    <i class="bi bi-people"></i>
-    <p>Belum ada user terdaftar</p>
-  </div>
-  {% endif %}
 </div>
 
-<!-- ══════════════════════════════════════════════
-     MODAL – Tambah User
-══════════════════════════════════════════════ -->
-<div class="modal fade" id="modalTambahUser" tabindex="-1"
-     aria-labelledby="modalTambahUserLabel" aria-hidden="true">
+<!-- MODAL: Tambah User -->
+<div class="modal fade" id="modalTambahUser" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
-
       <div class="modal-header">
-        <h5 class="modal-title" id="modalTambahUserLabel">
-          <i class="bi bi-person-plus-fill me-2" style="color:var(--pint-red);"></i>
-          Tambah User Baru
-        </h5>
+        <h5 class="modal-title">Tambah User Baru</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
       </div>
-
-      <form method="POST" action="/api/settings/users" id="formTambahUser">
+      <form id="formTambahUser">
         <div class="modal-body">
           <div class="modal-form-grid">
-
             <div>
-              <label class="form-label-sm">Username</label>
-              <input class="input-pint" type="text" name="username"
-                     placeholder="username" required autocomplete="off" />
+              <label class="slabel">Username</label>
+              <input class="sinput" type="text" name="username" placeholder="username" required>
             </div>
-
             <div>
-              <label class="form-label-sm">Nama Lengkap</label>
-              <input class="input-pint" type="text" name="nama"
-                     placeholder="Nama Lengkap" required />
+              <label class="slabel">Nama Lengkap</label>
+              <input class="sinput" type="text" name="nama" placeholder="Nama Lengkap" required>
             </div>
-
             <div class="full">
-              <label class="form-label-sm">Email</label>
-              <input class="input-pint" type="email" name="email"
-                     placeholder="email@example.com" />
+              <label class="slabel">Email</label>
+              <input class="sinput" type="email" name="email" placeholder="email@securauth.local">
             </div>
-
             <div>
-              <label class="form-label-sm">Role</label>
-              <select class="input-pint" name="role" required>
-                <option value="">— Pilih Role —</option>
-                <option value="security_engineer">Security Engineer</option>
+              <label class="slabel">Role</label>
+              <select class="sinput" name="role" required>
                 <option value="soc_analyst">SOC Analyst</option>
+                <option value="security_engineer">Security Engineer</option>
                 <option value="auditor">Auditor</option>
               </select>
             </div>
-
             <div>
-              <label class="form-label-sm">Password Baru</label>
-              <input class="input-pint" type="password" name="password"
-                     placeholder="••••••••" required autocomplete="new-password" />
+              <label class="slabel">Password</label>
+              <input class="sinput" type="password" name="password" placeholder="Minimal 6 karakter" required>
             </div>
-
             <div class="full">
-              <label class="form-label-sm">Konfirmasi Password</label>
-              <input class="input-pint" type="password" name="password_confirm"
-                     placeholder="••••••••" required autocomplete="new-password" />
+              <label class="slabel">Konfirmasi Password</label>
+              <input class="sinput" type="password" name="password_confirm" placeholder="Ulangi password" required>
             </div>
-
           </div>
         </div>
-
         <div class="modal-footer">
-          <button type="button" class="btn-secondary-pint" data-bs-dismiss="modal">
-            <i class="bi bi-x-lg"></i> Batal
-          </button>
-          <button type="submit" class="btn-primary-pint">
-            <i class="bi bi-floppy2-fill"></i> Simpan
-          </button>
+          <button type="button" class="btn-ghost" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn-accent">Simpan User</button>
         </div>
       </form>
-
     </div>
   </div>
 </div>
 
-<!-- ══════════════════════════════════════════════
-     MODAL – Edit User
-══════════════════════════════════════════════ -->
-<div class="modal fade" id="modalEditUser" tabindex="-1"
-     aria-labelledby="modalEditUserLabel" aria-hidden="true">
+<!-- MODAL: Edit User -->
+<div class="modal fade" id="modalEditUser" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
-
       <div class="modal-header">
-        <h5 class="modal-title" id="modalEditUserLabel">
-          <i class="bi bi-pencil-square me-2" style="color:var(--pint-red);"></i>
-          Edit User
-        </h5>
+        <h5 class="modal-title">Edit Data User</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
       </div>
-
-      <form method="POST" action="" id="formEditUser">
+      <form id="formEditUser">
+        <input type="hidden" id="editUserId">
         <div class="modal-body">
           <div class="modal-form-grid">
-
             <div>
-              <label class="form-label-sm">Username</label>
-              <input class="input-pint" type="text" name="username"
-                     id="editUsername" placeholder="username" required />
+              <label class="slabel">Username</label>
+              <input class="sinput" type="text" name="username" id="editUsername" required>
             </div>
-
             <div>
-              <label class="form-label-sm">Nama Lengkap</label>
-              <input class="input-pint" type="text" name="nama"
-                     id="editNama" placeholder="Nama Lengkap" required />
+              <label class="slabel">Nama Lengkap</label>
+              <input class="sinput" type="text" name="nama" id="editNama" required>
             </div>
-
             <div class="full">
-              <label class="form-label-sm">Email</label>
-              <input class="input-pint" type="email" name="email"
-                     id="editEmail" placeholder="email@example.com" />
+              <label class="slabel">Email</label>
+              <input class="sinput" type="email" name="email" id="editEmail">
             </div>
-
             <div class="full">
-              <label class="form-label-sm">Role</label>
-              <select class="input-pint" name="role" id="editRole" required>
+              <label class="slabel">Role</label>
+              <select class="sinput" name="role" id="editRole" required>
                 <option value="security_engineer">Security Engineer</option>
                 <option value="soc_analyst">SOC Analyst</option>
                 <option value="auditor">Auditor</option>
               </select>
             </div>
-
-            <div class="full"
-                 style="background:var(--surface-soft);border-radius:var(--r-md);padding:12px;">
-              <p style="font-size:12px;color:var(--mute);margin:0 0 10px;">
-                <i class="bi bi-info-circle me-1"></i>
-                Kosongkan password jika tidak ingin mengubah.
-              </p>
+            <div class="full" style="background:var(--bg-app);border:1px solid var(--border-subtle);border-radius:var(--radius-sm);padding:12px;">
+              <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:8px;">Kosongkan password jika tidak ingin mengubah kata sandi.</div>
               <div class="modal-form-grid">
                 <div>
-                  <label class="form-label-sm">Password Baru</label>
-                  <input class="input-pint" type="password" name="password"
-                         placeholder="••••••••" autocomplete="new-password" />
+                  <label class="slabel">Password Baru</label>
+                  <input class="sinput" type="password" name="password" placeholder="Opsional">
                 </div>
                 <div>
-                  <label class="form-label-sm">Konfirmasi Password</label>
-                  <input class="input-pint" type="password" name="password_confirm"
-                         placeholder="••••••••" autocomplete="new-password" />
+                  <label class="slabel">Konfirmasi Password</label>
+                  <input class="sinput" type="password" name="password_confirm" placeholder="Opsional">
                 </div>
               </div>
             </div>
-
           </div>
         </div>
-
         <div class="modal-footer">
-          <button type="button" class="btn-secondary-pint" data-bs-dismiss="modal">
-            <i class="bi bi-x-lg"></i> Batal
-          </button>
-          <button type="submit" class="btn-primary-pint">
-            <i class="bi bi-floppy2-fill"></i> Simpan Perubahan
-          </button>
+          <button type="button" class="btn-ghost" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn-accent">Simpan Perubahan</button>
         </div>
       </form>
-
     </div>
   </div>
 </div>
-
 {% endblock %}
 
 {% block extra_js %}
 <script>
   function openEditModal(user) {
+    document.getElementById('editUserId').value   = user.id;
     document.getElementById('editUsername').value = user.username || '';
-    document.getElementById('editNama').value     = user.nama     || '';
-    document.getElementById('editEmail').value    = user.email    || '';
-    document.getElementById('editRole').value     = user.role     || '';
-    document.getElementById('formEditUser').action = '/api/settings/users/' + user.id;
-    const modal = new bootstrap.Modal(document.getElementById('modalEditUser'));
-    modal.show();
+    document.getElementById('editNama').value     = user.nama || '';
+    document.getElementById('editEmail').value    = user.email || '';
+    document.getElementById('editRole').value     = user.role || 'auditor';
+    new bootstrap.Modal(document.getElementById('modalEditUser')).show();
   }
 
-  // Simple client-side password match check
-  document.querySelectorAll('form').forEach(function(form) {
-    form.addEventListener('submit', function(e) {
-      var pw  = form.querySelector('[name="password"]');
-      var pwc = form.querySelector('[name="password_confirm"]');
-      if (pw && pwc && pw.value && pw.value !== pwc.value) {
-        e.preventDefault();
-        alert('Password dan konfirmasi password tidak cocok.');
-        pwc.focus();
+  document.getElementById('formTambahUser').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const fd = new FormData(this);
+    if (fd.get('password') !== fd.get('password_confirm')) {
+      window.showToast('Password dan konfirmasi tidak cocok.', 'error');
+      return;
+    }
+    try {
+      const res = await fetch('/api/settings/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(Object.fromEntries(fd.entries()))
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        window.showToast(data.message, 'success');
+        setTimeout(() => location.reload(), 650);
+      } else {
+        window.showToast(data.error || 'Gagal menambahkan user.', 'error');
       }
-    });
+    } catch {
+      window.showToast('Gagal terhubung ke server.', 'error');
+    }
   });
+
+  document.getElementById('formEditUser').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const userId = document.getElementById('editUserId').value;
+    const fd = new FormData(this);
+    const pw = fd.get('password');
+    if (pw && pw !== fd.get('password_confirm')) {
+      window.showToast('Password baru dan konfirmasi tidak cocok.', 'error');
+      return;
+    }
+    try {
+      const res = await fetch('/api/settings/users/' + userId, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(Object.fromEntries(fd.entries()))
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        window.showToast(data.message, 'success');
+        setTimeout(() => location.reload(), 650);
+      } else {
+        window.showToast(data.error || 'Gagal memperbarui user.', 'error');
+      }
+    } catch {
+      window.showToast('Gagal terhubung ke server.', 'error');
+    }
+  });
+
+  async function toggleUser(userId, username, currentlyActive) {
+    const label = currentlyActive ? 'Nonaktifkan' : 'Aktifkan';
+    if (!confirm(`${label} user "${username}"?`)) return;
+    try {
+      const res = await fetch(`/api/settings/users/${userId}/toggle`, { method: 'POST' });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        window.showToast(data.message || 'Status user diperbarui.', 'success');
+        setTimeout(() => location.reload(), 600);
+      } else {
+        window.showToast(data.error || 'Gagal memperbarui status.', 'error');
+      }
+    } catch {
+      window.showToast('Gagal terhubung ke server.', 'error');
+    }
+  }
 </script>
 {% endblock %}

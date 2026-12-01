@@ -1,198 +1,125 @@
 {% extends "base.html" %}
 
+{% block title %}Audit Trail — AI-SecurAuth{% endblock %}
 {% block page_title %}Audit Trail{% endblock %}
 
 {% block extra_css %}
 <style>
-  /* ── Card ── */
-  .pcard {
-    background: var(--canvas);
-    border-radius: var(--r-md);
-    border: 1px solid var(--hairline);
-    overflow: hidden;
-  }
-  .pcard-header {
-    padding: 16px 20px;
-    border-bottom: 1px solid var(--hairline);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .pcard-title {
-    font-size: 15px;
-    font-weight: 700;
-    color: var(--ink);
-    margin: 0;
-  }
-  .pcard-count {
-    font-size: 13px;
-    color: var(--mute);
-    font-weight: 500;
-  }
-
-  /* ── Table ── */
-  .audit-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 13.5px;
-  }
-  .audit-table thead th {
-    padding: 11px 14px;
-    text-align: left;
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    color: var(--mute);
-    background: var(--surface-card);
-    border-bottom: 1px solid var(--hairline);
-    white-space: nowrap;
-  }
-  .audit-table tbody tr:nth-child(odd)  { background: var(--canvas); }
-  .audit-table tbody tr:nth-child(even) { background: var(--surface-soft); }
-  .audit-table tbody tr:hover { background: #f0f0ec; }
-  .audit-table tbody td {
-    padding: 10px 14px;
-    color: var(--body-text);
-    border-bottom: 1px solid var(--hairline);
-    vertical-align: middle;
-  }
-  .audit-table tbody tr:last-child td { border-bottom: none; }
-
-  /* ── Action badge ── */
-  .badge-action {
-    display: inline-flex;
-    align-items: center;
-    padding: 2px 10px;
-    border-radius: var(--r-full);
-    font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
-    white-space: nowrap;
-  }
-  .badge-login   { background: #e3f0fb; color: #1a5f8a; }
-  .badge-delete  { background: #fde8e8; color: #9e0a0a; }
-  .badge-create  { background: #c7f0da; color: #103c25; }
-  .badge-update  { background: #fef3c7; color: #78350f; }
-  .badge-logout  { background: #f3e8ff; color: #6b21a8; }
-  .badge-other   { background: var(--surface-card); color: var(--mute); }
-
-  /* ── Detail cell ── */
-  .detail-cell {
-    max-width: 240px;
+  .audit-detail {
+    max-width: 280px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    color: var(--mute);
+    color: var(--text-muted);
     font-size: 12.5px;
   }
-
-  /* ── Monospace ── */
-  .mono {
-    font-family: 'Courier New', Courier, monospace;
-    font-size: 12.5px;
-    color: var(--mute);
-  }
-
-  /* ── Timestamp ── */
-  .ts {
-    white-space: nowrap;
-    font-size: 12.5px;
-    color: var(--ash);
-  }
-
-  /* ── Empty state ── */
-  .empty-state {
-    text-align: center;
-    padding: 48px 16px;
-    color: var(--ash);
-  }
-  .empty-state i { font-size: 36px; display: block; margin-bottom: 10px; }
-  .empty-state p { margin: 0; font-size: 14px; }
 </style>
 {% endblock %}
 
 {% block content %}
+<div class="doc-header">
+  <div>
+    <div class="doc-eyebrow">Kepatuhan &amp; Forensik</div>
+    <h1 class="doc-title">Audit Trail Aktivitas</h1>
+    <p class="doc-subtitle">Rekaman kronologis seluruh tindakan operator, simulasi risiko, dan perubahan konfigurasi sistem</p>
+  </div>
+  <div class="doc-actions" style="min-width:250px;">
+    <input type="text" id="auditSearch" class="sinput" placeholder="Cari operator, aksi, detail, IP...">
+  </div>
+</div>
 
-<div class="pcard">
-  <div class="pcard-header">
-    <h5 class="pcard-title"><i class="bi bi-journal-text me-2"></i>Log Audit</h5>
-    <span class="pcard-count">{{ logs|length }} entri (maks. 200)</span>
+<!-- Penjelasan Fitur -->
+<div class="feature-guide">
+  <div class="feature-guide-head">
+    <div>
+      <div class="feature-guide-title"><i class="bi bi-journal-text"></i> Tentang Fitur Audit Trail</div>
+      <p class="feature-guide-desc">
+        Menyimpan jejak aktivitas pengguna internal (login, perubahan ambang batas kebijakan, perpindahan model ML, investigasi insiden, dan manajemen user) lengkap dengan stempel waktu dan alamat IP untuk keperluan akuntabilitas dan audit keamanan.
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- Segmented Tabs -->
+<div class="seg-tabs">
+  {% if current_user.role == 'security_engineer' %}
+  <a href="{{ url_for('settings') }}" class="seg-tab">Daftar User</a>
+  {% endif %}
+  <a href="{{ url_for('audit') }}" class="seg-tab active">Audit Trail</a>
+</div>
+
+<div class="scard">
+  <div class="scard-head">
+    <div>
+      <h6 class="scard-title">Log Audit Sistem</h6>
+      <p class="scard-sub">Menampilkan hingga 200 aktivitas terbaru secara kronologis terbalik</p>
+    </div>
+    <span class="sbadge sbadge-neutral tabular">{{ logs | length }} entri</span>
   </div>
 
   {% if logs %}
   <div style="overflow-x:auto;">
-    <table class="audit-table">
+    <table class="stable" id="auditTable">
       <thead>
         <tr>
           <th>Waktu</th>
-          <th>User</th>
+          <th>Operator</th>
           <th>Aksi</th>
-          <th>Tabel Target</th>
+          <th>Objek Target</th>
           <th>ID Target</th>
-          <th>Detail</th>
-          <th>IP</th>
+          <th>Detail Aktivitas</th>
+          <th>IP Sumber</th>
         </tr>
       </thead>
       <tbody>
         {% for log in logs %}
         <tr>
-          <!-- Waktu -->
-          <td class="ts">{{ log.created_at }}</td>
-
-          <!-- User -->
+          <td class="mono tabular" style="font-size:12px;color:var(--text-faint);white-space:nowrap;">{{ log.created_at }}</td>
           <td>
-            <div style="font-weight:600;color:var(--ink);font-size:13px;">
-              {{ log.username }}
-            </div>
+            <div style="font-weight:600;color:var(--text-primary);">{{ log.username or 'Sistem' }}</div>
             {% if log.nama and log.nama != log.username %}
-            <div style="font-size:11.5px;color:var(--ash);">{{ log.nama }}</div>
+              <div style="font-size:11.5px;color:var(--text-muted);">{{ log.nama }}</div>
             {% endif %}
           </td>
-
-          <!-- Aksi badge -->
           <td>
-            {% set act = log.action | lower %}
+            {% set act = (log.action or '') | lower %}
             {% if 'login' in act %}
-              <span class="badge-action badge-login">{{ log.action }}</span>
+              <span class="sbadge sbadge-info">{{ log.action }}</span>
             {% elif 'logout' in act %}
-              <span class="badge-action badge-logout">{{ log.action }}</span>
-            {% elif 'delete' in act or 'hapus' in act %}
-              <span class="badge-action badge-delete">{{ log.action }}</span>
-            {% elif 'create' in act or 'tambah' in act or 'insert' in act %}
-              <span class="badge-action badge-create">{{ log.action }}</span>
-            {% elif 'update' in act or 'edit' in act or 'ubah' in act %}
-              <span class="badge-action badge-update">{{ log.action }}</span>
+              <span class="sbadge sbadge-neutral">{{ log.action }}</span>
+            {% elif 'delete' in act or 'blacklist' in act or 'toggle' in act %}
+              <span class="sbadge sbadge-danger">{{ log.action }}</span>
+            {% elif 'add' in act or 'create' in act or 'simulate' in act %}
+              <span class="sbadge sbadge-ok">{{ log.action }}</span>
             {% else %}
-              <span class="badge-action badge-other">{{ log.action }}</span>
+              <span class="sbadge sbadge-warn">{{ log.action }}</span>
             {% endif %}
           </td>
-
-          <!-- Tabel Target -->
-          <td class="mono">{{ log.target_table or '—' }}</td>
-
-          <!-- ID Target -->
-          <td class="mono">{{ log.target_id or '—' }}</td>
-
-          <!-- Detail -->
-          <td class="detail-cell" title="{{ log.detail }}">
-            {{ log.detail or '—' }}
-          </td>
-
-          <!-- IP -->
-          <td class="mono">{{ log.ip_address or '—' }}</td>
+          <td class="mono" style="font-size:12px;color:var(--text-muted);">{{ log.target_type or '—' }}</td>
+          <td class="mono" style="font-size:12px;color:var(--text-muted);">{{ log.target_id or '—' }}</td>
+          <td class="audit-detail" title="{{ log.detail or '' }}">{{ log.detail or '—' }}</td>
+          <td class="mono" style="font-size:12px;color:var(--text-muted);">{{ log.ip_address or '—' }}</td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
   {% else %}
-  <div class="empty-state">
-    <i class="bi bi-journal-x"></i>
-    <p>Belum ada log audit</p>
-  </div>
+  <div class="text-center py-5" style="color:var(--text-faint);">Belum ada catatan log audit.</div>
   {% endif %}
 </div>
+{% endblock %}
 
+{% block extra_js %}
+<script>
+const searchInput = document.getElementById('auditSearch');
+if (searchInput) {
+  searchInput.addEventListener('input', function () {
+    const q = this.value.toLowerCase().trim();
+    document.querySelectorAll('#auditTable tbody tr').forEach(row => {
+      row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+    });
+  });
+}
+</script>
 {% endblock %}

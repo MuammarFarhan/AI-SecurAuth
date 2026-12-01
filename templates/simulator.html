@@ -1,243 +1,415 @@
-{% extends 'base.html' %}
-{% block page_title %}AI Risk Simulator{% endblock %}
+{% extends "base.html" %}
+
+{% block title %}Simulator Risiko AI — AI-SecurAuth{% endblock %}
+{% block page_title %}Simulator Risiko{% endblock %}
+
+{% block extra_css %}
+<style>
+  .preset-strip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  .preset-caption {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-right: 4px;
+  }
+  .preset-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 12px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    color: var(--text-secondary);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s, color 0.12s;
+  }
+  .preset-btn:hover { background: var(--bg-subtle); color: var(--text-primary); }
+  .preset-btn.active {
+    background: var(--text-primary);
+    border-color: var(--text-primary);
+    color: #ffffff;
+  }
+  .pdot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+
+  .sim-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 576px) { .sim-grid-2 { grid-template-columns: 1fr; } }
+
+  .switch-panel {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 14px;
+    background: var(--bg-app);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-sm);
+    margin: 14px 0 16px;
+  }
+  .switch-panel .form-check-input {
+    width: 40px;
+    height: 22px;
+    cursor: pointer;
+  }
+  .switch-panel .form-check-input:checked {
+    background-color: var(--danger-solid);
+    border-color: var(--danger-solid);
+  }
+
+  .result-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 18px 20px;
+    background: var(--bg-app);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-md);
+    flex-wrap: wrap;
+  }
+  .score-main { flex: 1; min-width: 190px; }
+  .score-val {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.03em;
+  }
+  .score-track {
+    height: 8px;
+    background: var(--border-default);
+    border-radius: 99px;
+    overflow: hidden;
+    margin: 10px 0 6px;
+  }
+  .score-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 99px;
+    transition: width 0.5s ease, background-color 0.25s;
+  }
+
+  .decision-panel { text-align: right; }
+  @media (max-width: 576px) { .decision-panel { text-align: left; } }
+  .decision-badge-lg {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 16px;
+    border-radius: var(--radius-sm);
+    font-size: 14.5px;
+    font-weight: 700;
+    border: 1px solid transparent;
+  }
+
+  .inc-callout {
+    margin-top: 14px;
+    padding: 12px 16px;
+    background: var(--danger-bg);
+    border: 1px solid var(--danger-border);
+    border-radius: var(--radius-md);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .contrib-track {
+    width: 64px;
+    height: 5px;
+    background: var(--bg-subtle);
+    border-radius: 99px;
+    overflow: hidden;
+    display: inline-block;
+    vertical-align: middle;
+    margin-right: 8px;
+  }
+  .contrib-fill { height: 100%; border-radius: 99px; display: block; }
+
+  .meta-bar {
+    margin-top: 16px;
+    padding: 10px 14px;
+    background: var(--bg-app);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .meta-bar strong { color: var(--text-primary); }
+</style>
+{% endblock %}
 
 {% block content %}
-<div class="container-fluid px-4 py-4">
-
-  <!-- Page Header -->
-  <div class="mb-4">
-    <h4 class="fw-700 mb-0" style="color:var(--ink);letter-spacing:-0.5px;">
-      <i class="bi bi-cpu me-2" style="color:var(--pint-red);"></i>AI Risk Assessment & Simulator
-    </h4>
-    <p class="mb-0 mt-1" style="color:var(--mute);font-size:14px;">Simulasi skenario login &amp; analisis risiko ATO secara real-time</p>
+<div class="doc-header">
+  <div>
+    <div class="doc-eyebrow">Evaluasi Risiko Real-Time</div>
+    <h1 class="doc-title">AI Risk Assessment &amp; Simulator</h1>
+    <p class="doc-subtitle">Uji skenario telemetri login untuk mengamati kalkulasi skor risiko dan keputusan otomatis sistem</p>
   </div>
+  <div class="doc-actions">
+    <span class="sbadge sbadge-neutral tabular">
+      Policy: MFA &ge; {{ policy.mfa_threshold|int if policy else 30 }}% · Block &ge; {{ policy.block_threshold|int if policy else 70 }}%
+    </span>
+  </div>
+</div>
 
-  <div class="row g-4">
-
-    <!-- ===== LEFT: Input Form ===== -->
-    <div class="col-lg-5">
-      <div style="background:#fff;border-radius:var(--r-md);border:1px solid var(--hairline);">
-        <div style="padding:16px 20px;border-bottom:1px solid var(--hairline);display:flex;align-items:center;gap:8px;">
-          <i class="bi bi-sliders" style="color:var(--pint-red);"></i>
-          <span style="font-weight:600;color:var(--ink);">Parameter Simulasi</span>
-        </div>
-        <div style="padding:20px;">
-          <form id="sim-form" novalidate>
-
-            <!-- IP Address -->
-            <div class="mb-3">
-              <label style="font-size:13px;font-weight:600;color:var(--mute);display:block;margin-bottom:6px;">
-                <i class="bi bi-hdd-network me-1"></i>IP Address
-              </label>
-              <input type="text" id="f-ip" name="ip_address" placeholder="e.g. 103.28.47.21"
-                     style="width:100%;height:44px;border-radius:var(--r-md);border:1px solid var(--hairline);
-                            padding:0 15px;font-size:15px;color:var(--ink);background:#fff;outline:none;
-                            transition:border-color .15s;" required>
-            </div>
-
-            <!-- ASN -->
-            <div class="mb-3">
-              <label style="font-size:13px;font-weight:600;color:var(--mute);display:block;margin-bottom:6px;">
-                <i class="bi bi-diagram-3 me-1"></i>ASN
-              </label>
-              <input type="text" id="f-asn" name="asn" placeholder="misal AS62748"
-                     style="width:100%;height:44px;border-radius:var(--r-md);border:1px solid var(--hairline);
-                            padding:0 15px;font-size:15px;color:var(--ink);background:#fff;outline:none;">
-            </div>
-
-            <!-- Country -->
-            <div class="mb-3">
-              <label style="font-size:13px;font-weight:600;color:var(--mute);display:block;margin-bottom:6px;">
-                <i class="bi bi-globe2 me-1"></i>Negara
-              </label>
-              <select id="f-country" name="country"
-                      style="width:100%;height:44px;border-radius:var(--r-md);border:1px solid var(--hairline);
-                             padding:0 15px;font-size:15px;color:var(--ink);background:#fff;outline:none;">
-                <option>Indonesia</option><option>Russia</option><option>Ukraine</option>
-                <option>USA</option><option>Germany</option><option>Netherlands</option>
-                <option>France</option><option>Thailand</option><option>North Korea</option>
-                <option>Iran</option><option>Unknown</option>
-              </select>
-            </div>
-
-            <div class="row g-2 mb-3">
-              <div class="col-6">
-                <label style="font-size:13px;font-weight:600;color:var(--mute);display:block;margin-bottom:6px;">Device</label>
-                <select id="f-device" name="device_type"
-                        style="width:100%;height:44px;border-radius:var(--r-md);border:1px solid var(--hairline);
-                               padding:0 12px;font-size:14px;color:var(--ink);background:#fff;outline:none;">
-                  <option value="desktop">Desktop</option>
-                  <option value="mobile">Mobile</option>
-                  <option value="tablet">Tablet</option>
-                </select>
-              </div>
-              <div class="col-6">
-                <label style="font-size:13px;font-weight:600;color:var(--mute);display:block;margin-bottom:6px;">OS</label>
-                <select id="f-os" name="os"
-                        style="width:100%;height:44px;border-radius:var(--r-md);border:1px solid var(--hairline);
-                               padding:0 12px;font-size:14px;color:var(--ink);background:#fff;outline:none;">
-                  <option>Windows 11</option><option>Windows 10</option><option>Linux</option>
-                  <option>macOS</option><option>Android 14</option><option>iOS 17</option>
-                </select>
-              </div>
-            </div>
-
-            <!-- Browser -->
-            <div class="mb-3">
-              <label style="font-size:13px;font-weight:600;color:var(--mute);display:block;margin-bottom:6px;">
-                <i class="bi bi-browser-chrome me-1"></i>Browser
-              </label>
-              <select id="f-browser" name="browser"
-                      style="width:100%;height:44px;border-radius:var(--r-md);border:1px solid var(--hairline);
-                             padding:0 15px;font-size:15px;color:var(--ink);background:#fff;outline:none;">
-                <option>Chrome 128</option><option>Firefox 119</option>
-                <option>Safari 17</option><option>Edge 118</option><option>IE 11</option>
-              </select>
-            </div>
-
-            <!-- RTT -->
-            <div class="mb-3">
-              <label style="font-size:13px;font-weight:600;color:var(--mute);display:block;margin-bottom:6px;">
-                <i class="bi bi-speedometer2 me-1"></i>RTT (ms)
-              </label>
-              <input type="number" id="f-rtt" name="rtt_ms" min="1" max="9999" placeholder="e.g. 320"
-                     style="width:100%;height:44px;border-radius:var(--r-md);border:1px solid var(--hairline);
-                            padding:0 15px;font-size:15px;color:var(--ink);background:#fff;outline:none;">
-            </div>
-
-            <!-- Attack IP Toggle -->
-            <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;
-                        background:var(--surface-card);border-radius:var(--r-md);margin-bottom:12px;">
-              <div>
-                <div style="font-size:14px;font-weight:600;color:var(--ink);">Is Attack IP?</div>
-                <div style="font-size:12px;color:var(--mute);">IP tercantum di threat intelligence</div>
-              </div>
-              <div class="form-check form-switch mb-0">
-                <input class="form-check-input" type="checkbox" id="f-attack" name="is_attack_ip"
-                       role="switch" style="width:2.5em;height:1.3em;">
-              </div>
-            </div>
-
-            <!-- Model Select -->
-            <div class="mb-4">
-              <label style="font-size:13px;font-weight:600;color:var(--mute);display:block;margin-bottom:6px;">Model</label>
-              <select id="f-model" name="model"
-                      style="width:100%;height:44px;border-radius:var(--r-md);border:1px solid var(--hairline);
-                             padding:0 15px;font-size:15px;color:var(--ink);background:#fff;outline:none;">
-                <option value="xgboost">XGBoost</option>
-                <option value="random_forest">Random Forest</option>
-              </select>
-            </div>
-
-            <!-- Submit -->
-            <button type="submit" id="btn-submit"
-                    style="width:100%;height:44px;border-radius:var(--r-md);background:var(--pint-red);
-                           color:#fff;font-size:14px;font-weight:700;border:none;cursor:pointer;
-                           display:flex;align-items:center;justify-content:center;gap:8px;
-                           transition:background .15s;">
-              <span id="btn-normal"><i class="bi bi-play-circle-fill"></i> Jalankan Simulasi</span>
-              <span id="btn-loading" class="d-none">
-                <span class="spinner-border spinner-border-sm me-1" role="status"></span>Memproses…
-              </span>
-            </button>
-          </form>
-        </div>
-      </div>
+<!-- Penjelasan Fitur -->
+<div class="feature-guide">
+  <div class="feature-guide-head">
+    <div>
+      <div class="feature-guide-title"><i class="bi bi-sliders2-vertical"></i> Tentang Fitur Simulator Risiko</div>
+      <p class="feature-guide-desc">
+        Simulator memungkinkan Anda menguji kombinasi parameter login (IP, ASN, negara, latensi jaringan RTT, perangkat, OS, browser, dan status daftar hitam/penyerang) untuk melihat bagaimana AI menghitung skor risiko dan merespons ancaman.
+      </p>
     </div>
-
-    <!-- ===== RIGHT: Results Panel ===== -->
-    <div class="col-lg-7">
-      <div style="background:#fff;border-radius:var(--r-md);border:1px solid var(--hairline);min-height:400px;">
-        <div style="padding:16px 20px;border-bottom:1px solid var(--hairline);display:flex;align-items:center;gap:8px;">
-          <i class="bi bi-graph-up-arrow" style="color:var(--pint-red);"></i>
-          <span style="font-weight:600;color:var(--ink);">Hasil Analisis AI</span>
-          <span id="result-model-badge"
-                style="margin-left:auto;padding:3px 10px;border-radius:var(--r-full);background:var(--surface-card);
-                       font-size:12px;font-weight:600;color:var(--mute);display:none;"></span>
-        </div>
-        <div style="padding:24px;">
-
-          <!-- Empty state -->
-          <div id="result-empty" style="text-align:center;padding:48px 24px;color:var(--ash);">
-            <i class="bi bi-shield-shaded" style="font-size:48px;display:block;margin-bottom:12px;opacity:.3;"></i>
-            <div style="font-size:15px;">Isi form dan jalankan simulasi untuk melihat hasil penilaian risiko.</div>
-          </div>
-
-          <!-- Error state -->
-          <div id="result-error" class="d-none"
-               style="padding:14px 16px;border-radius:var(--r-md);background:#ffe4e6;color:var(--error);font-size:14px;margin-bottom:16px;">
-            <i class="bi bi-exclamation-triangle-fill me-2"></i>
-            <span id="error-msg">Terjadi kesalahan.</span>
-          </div>
-
-          <!-- Result content -->
-          <div id="result-content" class="d-none">
-
-            <!-- Score + Decision -->
-            <div class="row g-3 mb-4 align-items-center">
-              <!-- Progress bar score -->
-              <div class="col-sm-5 text-center">
-                <div id="gauge-pct" style="font-size:48px;font-weight:700;color:var(--ink);line-height:1;">0%</div>
-                <div style="margin:8px 0;height:10px;background:var(--surface-card);border-radius:99px;overflow:hidden;">
-                  <div id="gauge-bar" style="height:100%;width:0%;background:var(--pint-red);border-radius:99px;transition:width .6s ease;"></div>
-                </div>
-                <div id="gauge-level-text" style="font-size:13px;color:var(--mute);">—</div>
-              </div>
-
-              <!-- Decision badge -->
-              <div class="col-sm-7 text-center">
-                <div style="font-size:12px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px;">Keputusan AI</div>
-                <div id="decision-badge"
-                     style="display:inline-flex;align-items:center;gap:8px;padding:14px 24px;
-                            border-radius:var(--r-md);font-weight:700;font-size:18px;
-                            background:var(--surface-card);color:var(--mute);">
-                  <i class="bi bi-hourglass" id="decision-icon"></i>
-                  <span id="decision-text">—</span>
-                </div>
-                <div id="decision-detail" style="margin-top:8px;font-size:12px;color:var(--mute);"></div>
-              </div>
-            </div>
-
-            <hr style="border-color:var(--hairline);margin:20px 0;">
-
-            <!-- Feature Contributions -->
-            <div>
-              <div style="font-size:14px;font-weight:600;color:var(--ink);margin-bottom:12px;">
-                <i class="bi bi-bar-chart-steps me-1" style="color:var(--pint-red);"></i>Kontribusi Fitur
-              </div>
-              <table style="width:100%;border-collapse:collapse;font-size:13px;">
-                <thead>
-                  <tr style="border-bottom:1px solid var(--hairline);">
-                    <th style="padding:8px 0;color:var(--mute);font-weight:600;text-align:left;">Fitur</th>
-                    <th style="padding:8px 0;color:var(--mute);font-weight:600;text-align:right;width:90px;">Kontribusi</th>
-                    <th style="padding:8px 0;color:var(--mute);font-weight:600;text-align:left;padding-left:12px;">Keterangan</th>
-                  </tr>
-                </thead>
-                <tbody id="feature-table-body">
-                  <tr><td colspan="3" style="text-align:center;color:var(--ash);padding:16px 0;">—</td></tr>
-                </tbody>
-              </table>
-            </div>
-
-            <!-- Model Info -->
-            <div style="margin-top:16px;padding:10px 14px;background:var(--surface-card);border-radius:var(--r-md);
-                        font-size:13px;color:var(--mute);display:flex;gap:16px;flex-wrap:wrap;">
-              <span>Model: <strong id="info-model" style="color:var(--ink);">—</strong></span>
-              <span>Latency: <strong id="info-latency" style="color:var(--ink);">—</strong></span>
-            </div>
-          </div>
-        </div>
-      </div>
+    <button type="button" class="feature-guide-toggle" onclick="toggleGuide(this)">
+      <i class="bi bi-info-circle"></i> Detail Cara Kerja
+    </button>
+  </div>
+  <div class="feature-guide-details">
+    <div class="guide-point">
+      <strong>1. Penilaian Faktor Telemetri</strong>
+      <span>Mengevaluasi reputasi IP (Whitelist/Blacklist), negara berisiko tinggi, anomali latensi RTT (&gt;1500ms / &gt;3000ms), serta keusangan browser.</span>
+    </div>
+    <div class="guide-point">
+      <strong>2. Pencatatan Log Otomatis</strong>
+      <span>Setiap simulasi langsung disimpan ke database tabel login_logs sehingga hasil uji langsung tampil di halaman Live Monitor dan Dashboard.</span>
+    </div>
+    <div class="guide-point">
+      <strong>3. Eskalasi Tiket Insiden</strong>
+      <span>Simulasi berkeputusan Challenge MFA atau Block akan otomatis menerbitkan tiket insiden SOC di halaman Investigasi Insiden.</span>
     </div>
   </div>
 </div>
 
+<!-- Preset Strip -->
+<div class="preset-strip">
+  <span class="preset-caption">Skenario Contoh:</span>
+  <button type="button" class="preset-btn" onclick="applyPreset('normal', this)">
+    <span class="pdot" style="background:#10b981;"></span> Login Normal (Indonesia)
+  </button>
+  <button type="button" class="preset-btn" onclick="applyPreset('mfa', this)">
+    <span class="pdot" style="background:#f59e0b;"></span> Anomali Lintas Negara (MFA)
+  </button>
+  <button type="button" class="preset-btn" onclick="applyPreset('attack', this)">
+    <span class="pdot" style="background:#dc2626;"></span> Serangan ATO (Russia · Attack IP)
+  </button>
+</div>
+
+<div class="row g-4 align-items-start">
+  <!-- LEFT: Parameter Form -->
+  <div class="col-lg-5">
+    <div class="scard">
+      <div class="scard-head">
+        <div>
+          <h6 class="scard-title">Parameter Telemetri Login</h6>
+          <p class="scard-sub">Sesuaikan atribut klien dan jaringan sebelum menjalankan pengujian</p>
+        </div>
+      </div>
+      <div class="scard-body">
+        <form id="sim-form" novalidate>
+
+          <div class="sim-grid-2 mb-3">
+            <div>
+              <label class="slabel" for="f-ip">IP Address</label>
+              <input type="text" id="f-ip" name="ip_address" class="sinput mono" placeholder="cth: 103.28.47.21" value="103.28.47.21" required>
+            </div>
+            <div>
+              <label class="slabel" for="f-asn">ASN</label>
+              <input type="text" id="f-asn" name="asn" class="sinput mono" placeholder="cth: AS9311" value="AS9311">
+            </div>
+          </div>
+
+          <div class="sim-grid-2 mb-3">
+            <div>
+              <label class="slabel" for="f-country">Negara Asal</label>
+              <select id="f-country" name="country" class="sinput">
+                <option value="Indonesia">Indonesia</option>
+                <option value="Russia">Russia</option>
+                <option value="Ukraine">Ukraine</option>
+                <option value="North Korea">North Korea</option>
+                <option value="Iran">Iran</option>
+                <option value="Germany">Germany</option>
+                <option value="Netherlands">Netherlands</option>
+                <option value="USA">USA</option>
+                <option value="Singapore">Singapore</option>
+                <option value="Thailand">Thailand</option>
+                <option value="Unknown">Unknown</option>
+              </select>
+            </div>
+            <div>
+              <label class="slabel" for="f-rtt">Latensi RTT (ms)</label>
+              <input type="number" id="f-rtt" name="rtt_ms" class="sinput tabular" min="1" max="9999" value="45" required>
+            </div>
+          </div>
+
+          <div class="sim-grid-2 mb-3">
+            <div>
+              <label class="slabel" for="f-device">Perangkat</label>
+              <select id="f-device" name="device_type" class="sinput">
+                <option value="desktop">Desktop</option>
+                <option value="mobile">Mobile</option>
+                <option value="tablet">Tablet</option>
+              </select>
+            </div>
+            <div>
+              <label class="slabel" for="f-os">Sistem Operasi (OS)</label>
+              <select id="f-os" name="os" class="sinput">
+                <option value="Windows">Windows</option>
+                <option value="macOS">macOS</option>
+                <option value="Linux">Linux</option>
+                <option value="Android 17">Android 17</option>
+                <option value="iOS 27">iOS 27</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="sim-grid-2">
+            <div>
+              <label class="slabel" for="f-browser">Browser</label>
+              <select id="f-browser" name="browser" class="sinput">
+                <option value="Chrome 159">Chrome 159</option>
+                <option value="Edge 158">Edge 158</option>
+                <option value="Firefox 161">Firefox 161</option>
+                <option value="Safari 27">Safari 27</option>
+                <option value="IE 11 (Legacy)">IE 11 (Legacy)</option>
+              </select>
+            </div>
+            <div>
+              <label class="slabel" for="f-model">Model Klasifikasi AI</label>
+              <select id="f-model" name="model" class="sinput">
+                <option value="xgboost" {% if not policy or policy.active_model == 'xgboost' %}selected{% endif %}>XGBoost</option>
+                <option value="random_forest" {% if policy and policy.active_model == 'random_forest' %}selected{% endif %}>Random Forest</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="switch-panel">
+            <div>
+              <div style="font-size:13px;font-weight:600;color:var(--text-primary);">Is Attack IP?</div>
+              <div style="font-size:11.5px;color:var(--text-muted);">Tandai jika IP masuk daftar penyerang Threat Intelligence</div>
+            </div>
+            <div class="form-check form-switch mb-0">
+              <input class="form-check-input" type="checkbox" id="f-attack" name="is_attack_ip" role="switch">
+            </div>
+          </div>
+
+          <button type="submit" id="btn-submit" class="btn-accent w-100" style="height:40px;font-size:13.5px;">
+            <span id="btn-normal"><i class="bi bi-play-fill me-1"></i> Jalankan Evaluasi Risiko</span>
+            <span id="btn-loading" class="d-none">
+              <span class="spinner-border spinner-border-sm me-1" role="status"></span>Memproses…
+            </span>
+          </button>
+
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: Analysis Result -->
+  <div class="col-lg-7">
+    <div class="scard" style="min-height:435px;">
+      <div class="scard-head">
+        <div>
+          <h6 class="scard-title">Hasil Analisis &amp; Kontribusi Fitur</h6>
+          <p class="scard-sub">Rincian probabilitas risiko dan faktor pemicu keputusan sistem</p>
+        </div>
+        <span id="result-model-badge" class="sbadge sbadge-info" style="display:none;"></span>
+      </div>
+      <div class="scard-body">
+
+        <div id="result-empty" style="text-align:center;padding:74px 20px;color:var(--text-faint);">
+          <i class="bi bi-shield-check" style="font-size:40px;display:block;margin-bottom:10px;opacity:0.45;"></i>
+          <div style="font-size:14.5px;font-weight:600;color:var(--text-secondary);margin-bottom:4px;">Belum Ada Hasil Simulasi</div>
+          <div style="font-size:13px;max-width:360px;margin:0 auto;">
+            Pilih skenario contoh atau ubah parameter telemetri di panel kiri, lalu tekan <strong>Jalankan Evaluasi Risiko</strong>.
+          </div>
+        </div>
+
+        <div id="result-error" class="d-none"
+             style="padding:12px 14px;border-radius:var(--radius-sm);background:var(--danger-bg);border:1px solid var(--danger-border);color:var(--danger-text);font-size:13px;margin-bottom:14px;">
+          <i class="bi bi-exclamation-triangle me-2"></i><span id="error-msg">Terjadi kesalahan.</span>
+        </div>
+
+        <div id="result-content" class="d-none">
+          <div class="result-summary">
+            <div class="score-main">
+              <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-muted);margin-bottom:4px;">Skor Risiko AI</div>
+              <div id="gauge-pct" class="score-val tabular">0%</div>
+              <div class="score-track"><div id="gauge-bar" class="score-fill"></div></div>
+              <div id="gauge-level-text" style="font-size:12.5px;font-weight:600;">—</div>
+            </div>
+
+            <div class="decision-panel">
+              <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-muted);margin-bottom:6px;">Keputusan Sistem</div>
+              <div id="decision-badge" class="decision-badge-lg">
+                <i class="bi bi-hourglass" id="decision-icon"></i>
+                <span id="decision-text">—</span>
+              </div>
+              <div id="decision-detail" style="margin-top:6px;font-size:12px;color:var(--text-muted);"></div>
+            </div>
+          </div>
+
+          <div id="incident-alert" class="inc-callout d-none">
+            <div style="font-size:13px;color:var(--danger-text);font-weight:600;">
+              <i class="bi bi-exclamation-diamond me-1"></i>
+              Tiket insiden SOC diterbitkan otomatis: <strong id="inc-alert-id" class="mono">#—</strong>
+            </div>
+            <a id="inc-alert-link" href="#" class="btn-dark-solid" style="height:30px;padding:0 12px;font-size:12px;">
+              Buka Insiden <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+          </div>
+
+          <div class="mt-4">
+            <div style="font-size:13px;font-weight:600;color:var(--text-primary);margin-bottom:8px;">Faktor Penentu Skor Risiko</div>
+            <div style="border:1px solid var(--border-default);border-radius:var(--radius-md);overflow:hidden;">
+              <table class="stable">
+                <thead>
+                  <tr>
+                    <th>Parameter</th>
+                    <th style="text-align:right;width:155px;">Kontribusi</th>
+                    <th>Penjelasan</th>
+                  </tr>
+                </thead>
+                <tbody id="feature-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="meta-bar">
+            <span>Model: <strong id="info-model">—</strong></span>
+            <span>Waktu Respons: <strong id="info-latency" class="tabular">—</strong></span>
+            <span>ID Log Database: <strong id="info-log-id" class="mono">—</strong></span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
 <script>
 (function () {
-  const form        = document.getElementById('sim-form');
-  const btnNormal   = document.getElementById('btn-normal');
-  const btnLoading  = document.getElementById('btn-loading');
-  const btnSubmit   = document.getElementById('btn-submit');
+  const form          = document.getElementById('sim-form');
+  const btnNormal     = document.getElementById('btn-normal');
+  const btnLoading    = document.getElementById('btn-loading');
+  const btnSubmit     = document.getElementById('btn-submit');
   const resultEmpty   = document.getElementById('result-empty');
   const resultError   = document.getElementById('result-error');
   const resultContent = document.getElementById('result-content');
@@ -249,52 +421,93 @@
   const decisionIcon  = document.getElementById('decision-icon');
   const decisionText  = document.getElementById('decision-text');
   const decisionDetail = document.getElementById('decision-detail');
+  const incidentAlert = document.getElementById('incident-alert');
+  const incAlertId    = document.getElementById('inc-alert-id');
+  const incAlertLink  = document.getElementById('inc-alert-link');
   const featureTbody  = document.getElementById('feature-table-body');
   const infoModel     = document.getElementById('info-model');
   const infoLatency   = document.getElementById('info-latency');
+  const infoLogId     = document.getElementById('info-log-id');
   const modelBadge    = document.getElementById('result-model-badge');
 
-  // hover effect for submit button
-  btnSubmit.addEventListener('mouseover', () => btnSubmit.style.background = '#cc001f');
-  btnSubmit.addEventListener('mouseout',  () => { if (!btnSubmit.disabled) btnSubmit.style.background = '#e60023'; });
+  const elDevice  = document.getElementById('f-device');
+  const elOs      = document.getElementById('f-os');
+  const elBrowser = document.getElementById('f-browser');
 
-  function updateGauge(score) {
-    const color = score >= 70 ? '#e60023' : score >= 30 ? '#d97706' : '#059669';
+  elDevice.addEventListener('change', function () {
+    const dev = this.value;
+    if ((dev === 'mobile' || dev === 'tablet') && ['Windows', 'macOS', 'Linux'].includes(elOs.value)) {
+      elOs.value = 'Android 17';
+      if (elBrowser.value === 'Edge 158') elBrowser.value = 'Chrome 159';
+    } else if (dev === 'desktop' && ['Android 17', 'iOS 27'].includes(elOs.value)) {
+      elOs.value = 'Windows';
+    }
+  });
+
+  const PRESETS = {
+    normal: { ip: '203.0.113.10', asn: 'AS9311', country: 'Indonesia', device: 'desktop', os: 'Windows', browser: 'Chrome 159', rtt: 45, attack: false },
+    mfa:    { ip: '1.179.147.22', asn: 'AS23969', country: 'Thailand', device: 'mobile', os: 'Android 17', browser: 'Chrome 159', rtt: 380, attack: false },
+    attack: { ip: '185.220.101.5', asn: 'AS62748', country: 'Russia', device: 'desktop', os: 'Linux', browser: 'Firefox 161', rtt: 3100, attack: true }
+  };
+
+  window.applyPreset = function (key, btn) {
+    const p = PRESETS[key];
+    if (!p) return;
+    document.querySelectorAll('.preset-btn').forEach(c => c.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    document.getElementById('f-ip').value       = p.ip;
+    document.getElementById('f-asn').value      = p.asn;
+    document.getElementById('f-country').value  = p.country;
+    elDevice.value                              = p.device;
+    elOs.value                                  = p.os;
+    elBrowser.value                             = p.browser;
+    document.getElementById('f-rtt').value      = p.rtt;
+    document.getElementById('f-attack').checked = p.attack;
+  };
+
+  const DECISIONS = {
+    allow:         { label: 'ALLOW — DIIZINKAN', icon: 'bi-check-circle',       color: '#047857', bg: '#ecfdf5', bd: '#a7f3d0', desc: 'Akses langsung diizinkan tanpa hambatan OTP.' },
+    challenge_mfa: { label: 'CHALLENGE MFA',     icon: 'bi-shield-lock',        color: '#b45309', bg: '#fffbeb', bd: '#fde68a', desc: 'Membutuhkan verifikasi OTP tambahan & dicatat ke SOC.' },
+    block:         { label: 'BLOCK — DITOLAK',   icon: 'bi-slash-circle',       color: '#b91c1c', bg: '#fef2f2', bd: '#fecaca', desc: 'Akses ditolak langsung & tiket insiden dibuka.' },
+  };
+
+  function updateGauge(score, level) {
+    const color = level === 'high' ? '#dc2626' : level === 'medium' ? '#d97706' : '#059669';
     gaugePct.textContent = score + '%';
     gaugePct.style.color = color;
     gaugeBar.style.width = score + '%';
     gaugeBar.style.background = color;
-    gaugeLevelTxt.textContent = score >= 70 ? '🔴 Risiko Tinggi' : score >= 30 ? '🟡 Risiko Sedang' : '🟢 Risiko Rendah';
+    gaugeLevelTxt.textContent =
+      level === 'high' ? 'Level Risiko: Tinggi' : level === 'medium' ? 'Level Risiko: Sedang' : 'Level Risiko: Rendah';
+    gaugeLevelTxt.style.color = color;
   }
 
-  const DECISIONS = {
-    allow:         { label:'IZINKAN',    icon:'bi-check-circle-fill', color:'#059669', bg:'#c7f0da' },
-    challenge_mfa: { label:'TUNTUT MFA', icon:'bi-shield-lock-fill',  color:'#d97706', bg:'#fef9c3' },
-    block:         { label:'BLOKIR',     icon:'bi-slash-circle-fill', color:'#9e0a0a', bg:'#ffe4e6' },
-  };
-  function updateDecision(d, detail) {
-    const cfg = DECISIONS[d] || { label: d, icon:'bi-question', color:'#62625b', bg:'#f6f6f3' };
+  function updateDecision(d) {
+    const cfg = DECISIONS[d] || { label: d, icon: 'bi-question-circle', color: '#64748b', bg: '#f1f5f9', bd: '#e2e8f0', desc: '' };
     decisionBadge.style.background = cfg.bg;
     decisionBadge.style.color = cfg.color;
+    decisionBadge.style.borderColor = cfg.bd;
     decisionIcon.className = 'bi ' + cfg.icon;
     decisionText.textContent = cfg.label;
-    decisionDetail.textContent = detail || '';
+    decisionDetail.textContent = cfg.desc;
   }
 
   function renderFeatures(features) {
     if (!features || !features.length) {
-      featureTbody.innerHTML = '<tr><td colspan="3" style="text-align:center;color:#91918c;padding:16px 0;">Tidak tersedia</td></tr>';
+      featureTbody.innerHTML = '<tr><td colspan="3" style="text-align:center;color:var(--text-faint);padding:16px;">Tidak ada faktor risiko tambahan terdeteksi.</td></tr>';
       return;
     }
     featureTbody.innerHTML = features.map(f => {
-      const pct = parseFloat(f.contribution || 0).toFixed(1);
-      const col = pct > 0 ? '#e60023' : '#059669';
-      return `<tr style="border-bottom:1px solid #f6f6f3;">
-        <td style="padding:8px 0;color:#000;font-weight:600;">${f.feature}</td>
-        <td style="padding:8px 0;text-align:right;">
-          <span style="color:${col};font-weight:700;">${pct > 0 ? '+' : ''}${pct}%</span>
+      const val = parseFloat(f.contribution || 0);
+      const col = val > 0 ? '#dc2626' : '#059669';
+      const w = Math.min(Math.abs(val) * 2, 100);
+      return `<tr>
+        <td class="mono" style="font-weight:600;color:var(--text-primary);font-size:12px;">${f.feature}</td>
+        <td class="tabular" style="text-align:right;white-space:nowrap;">
+          <span class="contrib-track"><span class="contrib-fill" style="width:${w}%;background:${col};"></span></span>
+          <strong style="color:${col};">${val > 0 ? '+' : ''}${val.toFixed(1)}%</strong>
         </td>
-        <td style="padding:8px 0 8px 12px;color:#62625b;">${f.note || '—'}</td>
+        <td style="color:var(--text-muted);font-size:12.5px;">${f.note || '—'}</td>
       </tr>`;
     }).join('');
   }
@@ -303,36 +516,25 @@
     btnSubmit.disabled = on;
     btnNormal.classList.toggle('d-none', on);
     btnLoading.classList.toggle('d-none', !on);
-    if (on) btnSubmit.style.background = '#cc001f';
-    else btnSubmit.style.background = '#e60023';
-  }
-
-  function showResult() {
-    resultEmpty.classList.add('d-none');
-    resultError.classList.add('d-none');
-    resultContent.classList.remove('d-none');
-  }
-  function showError(msg) {
-    resultEmpty.classList.add('d-none');
-    resultContent.classList.add('d-none');
-    resultError.classList.remove('d-none');
-    errorMsg.textContent = msg;
   }
 
   form.addEventListener('submit', async function (e) {
     e.preventDefault();
     setLoading(true);
+    const t0 = performance.now();
+
     const payload = {
-      ip_address:   document.getElementById('f-ip').value.trim(),
+      ip_address:   document.getElementById('f-ip').value.trim() || '0.0.0.0',
       asn:          document.getElementById('f-asn').value.trim(),
       country:      document.getElementById('f-country').value,
-      device_type:  document.getElementById('f-device').value,
-      os:           document.getElementById('f-os').value,
-      browser:      document.getElementById('f-browser').value,
-      rtt_ms:       parseInt(document.getElementById('f-rtt').value) || 100,
+      device_type:  elDevice.value,
+      os:           elOs.value,
+      browser:      elBrowser.value,
+      rtt_ms:       parseInt(document.getElementById('f-rtt').value, 10) || 100,
       is_attack_ip: document.getElementById('f-attack').checked ? 1 : 0,
       model:        document.getElementById('f-model').value,
     };
+
     try {
       const resp = await fetch('/api/simulate', {
         method: 'POST',
@@ -341,16 +543,39 @@
       });
       const data = await resp.json();
       if (!data.success) throw new Error(data.error || 'Server error');
-      showResult();
-      updateGauge(Math.round(data.score || 0));
-      updateDecision(data.decision, '');
+
+      const elapsed = Math.max(1, Math.round(performance.now() - t0));
+      resultEmpty.classList.add('d-none');
+      resultError.classList.add('d-none');
+      resultContent.classList.remove('d-none');
+
+      updateGauge(Math.round(data.score || 0), data.risk_level);
+      updateDecision(data.decision);
       renderFeatures(data.contributions || []);
-      infoModel.textContent   = data.model_used || '—';
-      infoLatency.textContent = '—';
-      modelBadge.textContent  = data.model_used || '';
-      modelBadge.style.display = 'inline-block';
+
+      const modelLabel = data.model_used === 'random_forest' ? 'Random Forest' : 'XGBoost';
+      infoModel.textContent   = modelLabel;
+      infoLatency.textContent = elapsed + ' ms';
+      infoLogId.textContent   = data.log_id ? '#' + data.log_id : '—';
+      modelBadge.textContent  = modelLabel;
+      modelBadge.style.display = 'inline-flex';
+
+      if (data.incident_id) {
+        incAlertId.textContent = '#' + data.incident_id;
+        incAlertLink.href = '/incidents/' + data.incident_id;
+        incidentAlert.classList.remove('d-none');
+      } else {
+        incidentAlert.classList.add('d-none');
+      }
+
+      if (window.showToast) {
+        window.showToast('Simulasi selesai — data dicatat ke Live Monitor' + (data.incident_id ? ' & Insiden' : ''), 'success');
+      }
     } catch (err) {
-      showError('Gagal: ' + err.message);
+      resultEmpty.classList.add('d-none');
+      resultContent.classList.add('d-none');
+      resultError.classList.remove('d-none');
+      errorMsg.textContent = 'Gagal menjalankan simulasi: ' + err.message;
     } finally {
       setLoading(false);
     }

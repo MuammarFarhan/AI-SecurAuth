@@ -1,282 +1,227 @@
 {% extends "base.html" %}
 
-{% block page_title %}IP &amp; Device Reputation{% endblock %}
+{% block title %}Reputasi IP & Entitas — AI-SecurAuth{% endblock %}
+{% block page_title %}Reputasi IP{% endblock %}
 
 {% block extra_css %}
 <style>
-  /* ── Page Layout ── */
   .rep-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 20px;
   }
+  @media (max-width: 900px) { .rep-grid { grid-template-columns: 1fr; } }
 
-  /* ── Card ── */
-  .pcard {
-    background: var(--canvas);
-    border-radius: var(--r-md);
-    border: 1px solid var(--hairline);
-    overflow: hidden;
-  }
-  .pcard-body { padding: 20px; }
-  .pcard-header {
-    padding: 14px 20px;
-    font-weight: 600;
-    font-size: 15px;
+  .entry-row {
     display: flex;
     align-items: center;
-    gap: 8px;
-    border-bottom: 1px solid var(--hairline);
-  }
-  .pcard-header.wl {
-    background: #c7f0da;
-    color: #103c25;
-  }
-  .pcard-header.bl {
-    background: #ffe4e6;
-    color: #9e0a0a;
-  }
-
-  /* ── Form controls ── */
-  .form-label-sm {
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--mute);
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
-    margin-bottom: 4px;
-    display: block;
-  }
-  .input-pint {
-    width: 100%;
-    padding: 9px 12px;
-    border: 1px solid var(--hairline);
-    border-radius: var(--r-md);
-    background: var(--canvas);
-    color: var(--ink);
-    font-size: 14px;
-    font-family: inherit;
-    transition: border-color 0.15s, box-shadow 0.15s;
-    outline: none;
-  }
-  .input-pint:focus {
-    border-color: var(--pint-red);
-    box-shadow: 0 0 0 3px rgba(230, 0, 35, 0.1);
-  }
-  select.input-pint { appearance: auto; }
-
-  /* ── Entry item ── */
-  .entry-item {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 0;
-    border-bottom: 1px solid var(--hairline);
-  }
-  .entry-item:last-child { border-bottom: none; }
-  .entry-main { flex: 1; min-width: 0; }
-  .entry-value {
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--ink);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .entry-reason {
-    font-size: 12px;
-    color: var(--mute);
-    margin-top: 2px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .entry-meta {
-    font-size: 11px;
-    color: var(--ash);
-    margin-top: 2px;
-  }
-
-  /* ── Pill badge ── */
-  .pill {
-    display: inline-flex;
-    align-items: center;
-    padding: 2px 9px;
-    border-radius: var(--r-full);
-    font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
-    white-space: nowrap;
-    flex-shrink: 0;
-  }
-  .pill-ip  { background: #e3f0fb; color: #1a5f8a; }
-  .pill-asn { background: #f3e8ff; color: #6b21a8; }
-  .pill-domain { background: #fef3c7; color: #78350f; }
-
-  /* ── Delete button ── */
-  .btn-del {
-    background: #fde8e8;
-    color: #9e0a0a;
-    border: none;
-    border-radius: var(--r-md);
-    padding: 5px 11px;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    flex-shrink: 0;
-    transition: background 0.15s;
-  }
-  .btn-del:hover { background: #fcc; }
-
-  /* ── Empty state ── */
-  .empty-state {
-    text-align: center;
-    padding: 32px 16px;
-    color: var(--ash);
-    font-size: 14px;
-  }
-  .empty-state i { font-size: 32px; display: block; margin-bottom: 8px; }
-
-  /* ── Form grid ── */
-  .form-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
     gap: 12px;
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border-subtle);
   }
+  .entry-row:last-child { border-bottom: none; }
+  .entry-main { flex: 1; min-width: 0; }
+  .entry-val  { font-family: 'JetBrains Mono', monospace; font-size: 13.5px; font-weight: 600; color: var(--text-primary); }
+  .entry-why  { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; }
+  .entry-time { font-size: 11px; color: var(--text-faint); margin-top: 2px; }
 
-  @media (max-width: 900px) {
-    .rep-grid { grid-template-columns: 1fr; }
-    .form-row { grid-template-columns: 1fr; }
+  .form-add-grid {
+    display: grid;
+    grid-template-columns: 1.3fr 1.6fr 0.8fr 0.8fr auto;
+    gap: 12px;
+    align-items: end;
   }
+  @media (max-width: 1024px) { .form-add-grid { grid-template-columns: 1fr 1fr; } }
 </style>
 {% endblock %}
 
 {% block content %}
+<div class="doc-header">
+  <div>
+    <div class="doc-eyebrow">Intelijen Kepercayaan</div>
+    <h1 class="doc-title">User, IP &amp; Device Reputation</h1>
+    <p class="doc-subtitle">Pengelolaan Whitelist dan Blacklist berbasis alamat IP, subnet, ASN, maupun User ID</p>
+  </div>
+</div>
 
-<!-- ── Add Entry Card ── -->
-<div class="pcard mb-4">
-  <div class="pcard-body">
-    <h5 style="font-weight:700;margin:0 0 16px;color:var(--ink);">Tambah Entri Reputasi</h5>
-    <form method="POST" action="/api/reputation">
-      <div class="form-row mb-3">
-        <div>
-          <label class="form-label-sm">Entry Value (IP / ASN / Domain)</label>
-          <input class="input-pint" type="text" name="entry_value"
-                 placeholder="Contoh: 192.168.1.1, AS15169, example.com" required />
-        </div>
-        <div>
-          <label class="form-label-sm">Alasan</label>
-          <input class="input-pint" type="text" name="reason"
-                 placeholder="Deskripsikan alasan entri ini" />
-        </div>
-      </div>
-      <div class="form-row mb-4">
-        <div>
-          <label class="form-label-sm">Tipe List</label>
-          <select class="input-pint" name="list_type" required>
-            <option value="whitelist">Whitelist</option>
-            <option value="blacklist">Blacklist</option>
-          </select>
-        </div>
-        <div>
-          <label class="form-label-sm">Tipe Entri</label>
-          <select class="input-pint" name="entry_type" required>
-            <option value="ip">IP</option>
-            <option value="asn">ASN</option>
-            <option value="domain">Domain</option>
-          </select>
-        </div>
+<!-- Penjelasan Fitur -->
+<div class="feature-guide">
+  <div class="feature-guide-head">
+    <div>
+      <div class="feature-guide-title"><i class="bi bi-hdd-network"></i> Tentang Fitur Reputasi IP</div>
+      <p class="feature-guide-desc">
+        Menyediakan daftar izin (Whitelist) dan daftar blokir (Blacklist) yang langsung memengaruhi penilaian skor risiko pada Simulator dan deteksi autentikasi sistem.
+      </p>
+    </div>
+    <button type="button" class="feature-guide-toggle" onclick="toggleGuide(this)">
+      <i class="bi bi-info-circle"></i> Detail Cara Kerja
+    </button>
+  </div>
+  <div class="feature-guide-details">
+    <div class="guide-point">
+      <strong>1. Whitelist (-25% Skor Risiko)</strong>
+      <span>Alamat IP kantor, VPN resmi, atau ASN tepercaya mendapatkan pengurangan skor risiko untuk menghindari alarm palsu.</span>
+    </div>
+    <div class="guide-point">
+      <strong>2. Blacklist (+40% Skor Risiko)</strong>
+      <span>IP penyerang, Tor exit node, atau ASN berbahaya otomatis menaikkan skor risiko secara signifikan agar segera diblokir.</span>
+    </div>
+  </div>
+</div>
+
+{% if current_user.role in ['security_engineer', 'soc_analyst'] %}
+<div class="scard mb-4">
+  <div class="scard-head">
+    <div>
+      <h6 class="scard-title">Tambah Entri Reputasi Baru</h6>
+      <p class="scard-sub">Entri baru akan langsung aktif digunakan dalam kalkulasi risiko login</p>
+    </div>
+  </div>
+  <div class="scard-body">
+    <form id="addRepForm" class="form-add-grid">
+      <div>
+        <label class="slabel" for="repVal">Nilai (IP / Subnet / ASN / User)</label>
+        <input class="sinput mono" id="repVal" type="text" name="entry_value" placeholder="cth: 185.220.101.5 atau AS62748" required>
       </div>
       <div>
-        <button type="submit" class="btn-primary-pint">
-          <i class="bi bi-plus-lg"></i> Tambah
-        </button>
+        <label class="slabel" for="repReason">Alasan / Catatan</label>
+        <input class="sinput" id="repReason" type="text" name="reason" placeholder="Keterangan singkat entri ini">
+      </div>
+      <div>
+        <label class="slabel" for="repType">Daftar</label>
+        <select class="sinput" id="repType" name="type" required>
+          <option value="blacklist">Blacklist</option>
+          <option value="whitelist">Whitelist</option>
+        </select>
+      </div>
+      <div>
+        <label class="slabel" for="repEntryType">Kategori</label>
+        <select class="sinput" id="repEntryType" name="entry_type" required>
+          <option value="ip">IP Address</option>
+          <option value="asn">ASN</option>
+          <option value="subnet">Subnet CIDR</option>
+          <option value="user_id">User ID</option>
+        </select>
+      </div>
+      <div>
+        <button type="submit" class="btn-accent" style="height:38px;"><i class="bi bi-plus-lg"></i> Tambah</button>
       </div>
     </form>
   </div>
 </div>
+{% endif %}
 
-<!-- ── Whitelist & Blacklist Cards ── -->
 <div class="rep-grid">
-
   <!-- Whitelist -->
-  <div class="pcard">
-    <div class="pcard-header wl">
-      <span>✅ Whitelist</span>
-      <span style="margin-left:auto;font-size:13px;font-weight:500;">
-        {{ whitelist|length }} entri
-      </span>
+  <div class="scard">
+    <div class="scard-head">
+      <div>
+        <h6 class="scard-title">Whitelist (Terpercaya)</h6>
+        <p class="scard-sub">Entitas yang mendapatkan keringanan penilaian risiko</p>
+      </div>
+      <span class="sbadge sbadge-ok tabular">{{ whitelist | length }} entri</span>
     </div>
-    <div class="pcard-body" style="padding:0 20px;">
+    <div>
       {% if whitelist %}
         {% for item in whitelist %}
-        <div class="entry-item">
-          <span class="pill pill-{{ item.entry_type }}">{{ item.entry_type }}</span>
+        <div class="entry-row">
+          <span class="sbadge sbadge-info">{{ item.entry_type | upper }}</span>
           <div class="entry-main">
-            <div class="entry-value">{{ item.entry_value }}</div>
-            {% if item.reason %}
-            <div class="entry-reason">{{ item.reason }}</div>
-            {% endif %}
-            <div class="entry-meta">{{ item.created_at }}</div>
+            <div class="entry-val">{{ item.entry_value }}</div>
+            {% if item.reason %}<div class="entry-why">{{ item.reason }}</div>{% endif %}
+            <div class="entry-time mono">{{ item.created_at }}</div>
           </div>
-          <form method="POST" action="/api/reputation/{{ item.id }}"
-                onsubmit="return confirm('Hapus entri ini?');"
-                style="margin:0;">
-            <input type="hidden" name="_method" value="DELETE" />
-            <button type="submit" class="btn-del">
-              <i class="bi bi-trash3"></i>
-            </button>
-          </form>
+          {% if current_user.role == 'security_engineer' %}
+          <button type="button" class="btn-danger-ghost" onclick="deleteRep({{ item.id }}, this)" title="Hapus">
+            <i class="bi bi-trash3"></i>
+          </button>
+          {% endif %}
         </div>
         {% endfor %}
       {% else %}
-        <div class="empty-state">
-          <i class="bi bi-check-circle"></i>
-          Whitelist kosong
-        </div>
+        <div class="text-center py-5" style="color:var(--text-faint);">Daftar Whitelist masih kosong.</div>
       {% endif %}
     </div>
   </div>
 
   <!-- Blacklist -->
-  <div class="pcard">
-    <div class="pcard-header bl">
-      <span>🚫 Blacklist</span>
-      <span style="margin-left:auto;font-size:13px;font-weight:500;">
-        {{ blacklist|length }} entri
-      </span>
+  <div class="scard">
+    <div class="scard-head">
+      <div>
+        <h6 class="scard-title">Blacklist (Berisiko / Penyerang)</h6>
+        <p class="scard-sub">Entitas yang mendapatkan penalti skor risiko tinggi</p>
+      </div>
+      <span class="sbadge sbadge-danger tabular">{{ blacklist | length }} entri</span>
     </div>
-    <div class="pcard-body" style="padding:0 20px;">
+    <div>
       {% if blacklist %}
         {% for item in blacklist %}
-        <div class="entry-item">
-          <span class="pill pill-{{ item.entry_type }}">{{ item.entry_type }}</span>
+        <div class="entry-row">
+          <span class="sbadge sbadge-danger">{{ item.entry_type | upper }}</span>
           <div class="entry-main">
-            <div class="entry-value">{{ item.entry_value }}</div>
-            {% if item.reason %}
-            <div class="entry-reason">{{ item.reason }}</div>
-            {% endif %}
-            <div class="entry-meta">{{ item.created_at }}</div>
+            <div class="entry-val">{{ item.entry_value }}</div>
+            {% if item.reason %}<div class="entry-why">{{ item.reason }}</div>{% endif %}
+            <div class="entry-time mono">{{ item.created_at }}</div>
           </div>
-          <form method="POST" action="/api/reputation/{{ item.id }}"
-                onsubmit="return confirm('Hapus entri ini?');"
-                style="margin:0;">
-            <input type="hidden" name="_method" value="DELETE" />
-            <button type="submit" class="btn-del">
-              <i class="bi bi-trash3"></i>
-            </button>
-          </form>
+          {% if current_user.role == 'security_engineer' %}
+          <button type="button" class="btn-danger-ghost" onclick="deleteRep({{ item.id }}, this)" title="Hapus">
+            <i class="bi bi-trash3"></i>
+          </button>
+          {% endif %}
         </div>
         {% endfor %}
       {% else %}
-        <div class="empty-state">
-          <i class="bi bi-slash-circle"></i>
-          Blacklist kosong
-        </div>
+        <div class="text-center py-5" style="color:var(--text-faint);">Daftar Blacklist masih kosong.</div>
       {% endif %}
     </div>
   </div>
-
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const addRepForm = document.getElementById('addRepForm');
+if (addRepForm) {
+  addRepForm.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    try {
+      const res = await fetch('/api/reputation', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          entry_value: document.getElementById('repVal').value.trim(),
+          reason:      document.getElementById('repReason').value.trim(),
+          type:        document.getElementById('repType').value,
+          entry_type:  document.getElementById('repEntryType').value,
+        })
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        window.showToast(data.message, 'success');
+        setTimeout(() => location.reload(), 650);
+      } else {
+        window.showToast(data.error || 'Gagal menambah entri.', 'error');
+      }
+    } catch {
+      window.showToast('Gagal terhubung ke server.', 'error');
+    }
+  });
+}
+
+async function deleteRep(id, btn) {
+  if (!confirm('Hapus entri reputasi ini?')) return;
+  try {
+    const res = await fetch('/api/reputation/' + id, { method: 'DELETE' });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      btn.closest('.entry-row').remove();
+      window.showToast(data.message, 'success');
+    } else {
+      window.showToast(data.error || 'Gagal menghapus.', 'error');
+    }
+  } catch {
+    window.showToast('Gagal terhubung ke server.', 'error');
+  }
+}
+</script>
 {% endblock %}
