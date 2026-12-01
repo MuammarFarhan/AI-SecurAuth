@@ -1,238 +1,247 @@
-<!DOCTYPE html>
-<html lang="id" data-bs-theme="light">
+﻿<!DOCTYPE html>
+<html lang="id">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{% block title %}AI-SecurAuth{% endblock %} | Risk-Based Authentication</title>
+  <title>{% block title %}AI-SecurAuth{% endblock %}</title>
+
+  <!-- Google Fonts: Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
   <!-- Bootstrap 5.3 -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+
   <!-- Bootstrap Icons -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
-  <!-- Chart.js -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 
   <style>
+    /* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+       CSS DESIGN TOKENS â€” Pinterest System
+    â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
     :root {
-      --sidebar-bg:    #0f172a;
-      --sidebar-hover: #1e3a8a;
-      --accent-yellow: #f59e0b;
-      --danger-red:    #ef4444;
-      --safe-green:    #10b981;
-      --sidebar-width: 240px;
+      /* Brand */
+      --pint-red:         #e60023;
+      --pint-red-pressed: #cc001f;
+
+      /* Surfaces */
+      --canvas:        #ffffff;
+      --surface-soft:  #fbfbf9;
+      --surface-card:  #f6f6f3;
+      --secondary-bg:  #e5e5e0;
+      --surface-dark:  #262622;
+
+      /* Text */
+      --ink:       #000000;
+      --body-text: #33332e;
+      --mute:      #62625b;
+      --ash:       #91918c;
+
+      /* Border */
+      --hairline: #dadad3;
+
+      /* Feedback */
+      --success-pale: #c7f0da;
+      --success-deep: #103c25;
+      --error:        #9e0a0a;
+
+      /* Radius */
+      --r-sm:   8px;
+      --r-md:   16px;
+      --r-lg:   32px;
+      --r-full: 9999px;
+
+      /* Layout */
+      --sidebar-width: 220px;
+      --topbar-height: 56px;
     }
 
-    /* ───── Layout ───── */
+    /* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+       RESET & BASE
+    â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+    *, *::before, *::after { box-sizing: border-box; }
+
     body {
-      background: #f1f5f9;
-      font-family: 'Segoe UI', system-ui, sans-serif;
+      font-family: 'Inter', -apple-system, system-ui, 'Segoe UI', Roboto, sans-serif;
+      background: var(--surface-soft);
+      color: var(--body-text);
+      margin: 0;
       min-height: 100vh;
     }
 
-    .wrapper {
-      display: flex;
-      min-height: 100vh;
-    }
-
-    /* ───── Sidebar ───── */
-    #sidebar {
-      width: var(--sidebar-width);
-      min-height: 100vh;
-      background: var(--sidebar-bg);
-      display: flex;
-      flex-direction: column;
+    /* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+       SIDEBAR
+    â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+    .sidebar {
       position: fixed;
       top: 0;
       left: 0;
-      z-index: 1040;
-      transition: width 0.25s ease;
-      overflow: hidden;
+      width: var(--sidebar-width);
+      height: 100vh;
+      background: var(--surface-dark);
+      display: flex;
+      flex-direction: column;
+      z-index: 100;
+      overflow-y: auto;
+      overflow-x: hidden;
     }
 
+    /* Brand */
     .sidebar-brand {
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: 20px 18px 16px;
+      padding: 20px 16px 16px;
       text-decoration: none;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.2px;
       border-bottom: 1px solid rgba(255,255,255,0.08);
+      margin-bottom: 8px;
     }
-
+    .sidebar-brand:hover { color: #ffffff; }
     .sidebar-brand .brand-icon {
-      width: 36px;
-      height: 36px;
-      background: var(--accent-yellow);
-      border-radius: 8px;
+      width: 32px;
+      height: 32px;
+      background: var(--pint-red);
+      border-radius: var(--r-sm);
       display: flex;
       align-items: center;
       justify-content: center;
+      font-size: 16px;
       flex-shrink: 0;
     }
 
-    .sidebar-brand .brand-icon i {
-      color: var(--sidebar-bg);
-      font-size: 1.1rem;
-    }
-
-    .sidebar-brand .brand-text {
-      display: flex;
-      flex-direction: column;
-    }
-
-    .sidebar-brand .brand-text span:first-child {
-      color: #fff;
-      font-weight: 700;
-      font-size: 0.95rem;
-      letter-spacing: 0.5px;
-    }
-
-    .sidebar-brand .brand-text span:last-child {
-      color: rgba(255,255,255,0.45);
-      font-size: 0.65rem;
-      letter-spacing: 0.3px;
-    }
-
+    /* Nav */
     .sidebar-nav {
       flex: 1;
-      padding: 10px 0;
-      overflow-y: auto;
-      scrollbar-width: thin;
-      scrollbar-color: rgba(255,255,255,0.1) transparent;
+      padding: 4px 8px;
+      list-style: none;
+      margin: 0;
     }
 
-    .sidebar-nav .nav-section-label {
-      color: rgba(255,255,255,0.3);
-      font-size: 0.65rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      padding: 14px 18px 4px;
-    }
+    .sidebar-nav li + li { margin-top: 2px; }
 
-    .sidebar-nav .nav-link {
+    .sidebar-nav a {
       display: flex;
       align-items: center;
       gap: 10px;
-      color: rgba(255,255,255,0.65);
-      padding: 9px 18px;
-      border-radius: 0;
-      font-size: 0.875rem;
-      font-weight: 500;
+      padding: 10px 12px;
+      border-radius: var(--r-full);
+      color: rgba(255,255,255,0.75);
       text-decoration: none;
-      transition: all 0.18s ease;
-      position: relative;
+      font-size: 14px;
+      font-weight: 500;
+      transition: background 0.15s, color 0.15s;
+      white-space: nowrap;
     }
-
-    .sidebar-nav .nav-link i {
-      font-size: 1rem;
+    .sidebar-nav a i {
+      font-size: 16px;
       flex-shrink: 0;
       width: 20px;
       text-align: center;
     }
-
-    .sidebar-nav .nav-link:hover {
-      color: #fff;
-      background: rgba(255,255,255,0.07);
+    .sidebar-nav a:hover {
+      background: rgba(255,255,255,0.08);
+      color: #ffffff;
+    }
+    .sidebar-nav a.active {
+      background: var(--pint-red);
+      color: #ffffff;
     }
 
-    .sidebar-nav .nav-link.active {
-      color: #fff;
-      background: var(--sidebar-hover);
-      font-weight: 600;
-    }
-
-    .sidebar-nav .nav-link.active::before {
-      content: '';
-      position: absolute;
-      left: 0;
-      top: 0;
-      bottom: 0;
-      width: 3px;
-      background: var(--accent-yellow);
-      border-radius: 0 2px 2px 0;
-    }
-
+    /* User footer */
     .sidebar-footer {
-      padding: 12px 18px;
+      padding: 12px 8px;
       border-top: 1px solid rgba(255,255,255,0.08);
     }
-
-    .sidebar-footer .user-mini {
+    .sidebar-user {
       display: flex;
       align-items: center;
       gap: 10px;
+      padding: 8px 10px;
+      border-radius: var(--r-md);
+      margin-bottom: 6px;
     }
-
-    .sidebar-footer .avatar-sm {
+    .sidebar-avatar {
       width: 32px;
       height: 32px;
-      background: var(--sidebar-hover);
-      border-radius: 50%;
+      border-radius: var(--r-full);
+      background: var(--pint-red);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #fff;
-      font-size: 0.8rem;
-      font-weight: 700;
       flex-shrink: 0;
+      text-transform: uppercase;
     }
-
-    .sidebar-footer .user-info span:first-child {
-      display: block;
-      color: #fff;
-      font-size: 0.8rem;
+    .sidebar-user-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .sidebar-username {
+      color: #ffffff;
+      font-size: 13px;
       font-weight: 600;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-width: 130px;
     }
-
-    .sidebar-footer .user-info span:last-child {
-      display: block;
-      color: rgba(255,255,255,0.4);
-      font-size: 0.65rem;
+    .sidebar-role {
+      color: var(--ash);
+      font-size: 11px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-
-    /* ───── Main content area ───── */
-    #main-content {
-      margin-left: var(--sidebar-width);
-      flex: 1;
+    .btn-logout {
       display: flex;
-      flex-direction: column;
-      min-height: 100vh;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      width: 100%;
+      padding: 8px 12px;
+      border-radius: var(--r-full);
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.1);
+      color: rgba(255,255,255,0.65);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+      text-decoration: none;
+    }
+    .btn-logout:hover {
+      background: rgba(230,0,35,0.2);
+      color: #ff6b7a;
+      border-color: rgba(230,0,35,0.3);
     }
 
-    /* ───── Topbar ───── */
-    #topbar {
-      background: #fff;
-      border-bottom: 1px solid #e2e8f0;
-      padding: 0 24px;
-      height: 60px;
+    /* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+       TOPBAR
+    â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+    .topbar {
+      position: fixed;
+      top: 0;
+      left: var(--sidebar-width);
+      right: 0;
+      height: var(--topbar-height);
+      background: var(--canvas);
+      border-bottom: 1px solid var(--hairline);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      position: sticky;
-      top: 0;
-      z-index: 1030;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+      padding: 0 24px;
+      z-index: 90;
     }
 
-    .topbar-left {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .topbar-title {
-      font-size: 1rem;
+    .topbar-left .page-title {
+      font-size: 17px;
       font-weight: 600;
-      color: #0f172a;
-    }
-
-    .topbar-subtitle {
-      font-size: 0.75rem;
-      color: #64748b;
+      color: var(--ink);
+      margin: 0;
     }
 
     .topbar-right {
@@ -240,275 +249,293 @@
       align-items: center;
       gap: 10px;
     }
+    .topbar-username {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+    .role-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: var(--r-full);
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      background: var(--surface-card);
+      color: var(--mute);
+    }
+    .role-badge.role-admin {
+      background: #fff0f0;
+      color: var(--pint-red);
+    }
+    .role-badge.role-analyst {
+      background: #e8f4fd;
+      color: #1a5f8a;
+    }
 
-    .btn-logout {
+    /* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+       MAIN CONTENT
+    â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+    .main-content {
+      margin-left: var(--sidebar-width);
+      padding-top: var(--topbar-height);
+      min-height: 100vh;
+    }
+
+    .content-area {
+      padding: 28px 28px;
+    }
+
+    /* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+       FLASH MESSAGES
+    â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+    .flash-container {
+      padding: 16px 28px 0;
+    }
+
+    .flash-alert {
       display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 16px;
+      border-radius: var(--r-md);
+      font-size: 14px;
+      font-weight: 500;
+      margin-bottom: 8px;
+      border: none;
+    }
+    .flash-alert.flash-success {
+      background: var(--success-pale);
+      color: var(--success-deep);
+    }
+    .flash-alert.flash-danger,
+    .flash-alert.flash-error {
+      background: #fde8e8;
+      color: var(--error);
+    }
+    .flash-alert.flash-warning {
+      background: #fff4e0;
+      color: #7a4a00;
+    }
+    .flash-alert.flash-info {
+      background: #e3f0fb;
+      color: #174a72;
+    }
+    .flash-dismiss {
+      margin-left: auto;
+      background: none;
+      border: none;
+      cursor: pointer;
+      opacity: 0.6;
+      font-size: 16px;
+      padding: 0;
+      color: inherit;
+      line-height: 1;
+    }
+    .flash-dismiss:hover { opacity: 1; }
+
+    /* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+       UTILITY OVERRIDES
+    â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+    .btn-primary-pint {
+      background: var(--pint-red);
+      color: #ffffff;
+      border: none;
+      border-radius: var(--r-md);
+      padding: 6px 14px;
+      height: 40px;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      transition: background 0.15s;
+      display: inline-flex;
       align-items: center;
       gap: 6px;
-      background: #fee2e2;
-      color: var(--danger-red);
-      border: none;
-      border-radius: 8px;
-      padding: 7px 14px;
-      font-size: 0.8rem;
-      font-weight: 600;
       text-decoration: none;
-      transition: background 0.15s;
+    }
+    .btn-primary-pint:hover {
+      background: var(--pint-red-pressed);
+      color: #ffffff;
     }
 
-    .btn-logout:hover {
-      background: #fecaca;
-      color: #dc2626;
-    }
-
-    .user-badge {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      background: #f1f5f9;
-      border-radius: 8px;
-      padding: 6px 12px;
-    }
-
-    .user-badge .avatar {
-      width: 28px;
-      height: 28px;
-      background: #1e3a8a;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #fff;
-      font-size: 0.75rem;
-      font-weight: 700;
-    }
-
-    .user-badge .uname {
-      font-size: 0.8rem;
+    .btn-secondary-pint {
+      background: var(--secondary-bg);
+      color: var(--ink);
+      border: none;
+      border-radius: var(--r-md);
+      padding: 6px 14px;
+      height: 40px;
       font-weight: 600;
-      color: #0f172a;
+      font-size: 14px;
+      cursor: pointer;
+      transition: background 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+    }
+    .btn-secondary-pint:hover {
+      background: #d8d8d3;
+      color: var(--ink);
     }
 
-    .user-badge .urole {
-      font-size: 0.65rem;
-      color: #64748b;
+    .card-pint {
+      background: var(--surface-card);
+      border-radius: var(--r-md);
+      border: none;
+      padding: 20px;
     }
-
-    /* ───── Page body ───── */
-    .page-body {
-      padding: 24px;
-      flex: 1;
+    .card-pint.shadow-soft {
+      background: var(--canvas);
+      box-shadow: 0 4px 24px rgba(0,0,0,0.08);
     }
-
-    /* ───── Flash messages ───── */
-    .flash-container {
-      padding: 0 24px;
-    }
-
-    /* ───── Responsive ───── */
-    @media (max-width: 768px) {
-      #sidebar {
-        width: 0;
-      }
-
-      #main-content {
-        margin-left: 0;
-      }
-    }
-
-    {% block extra_styles %}{% endblock %}
   </style>
+
+  {% block extra_css %}{% endblock %}
 </head>
 <body>
-<div class="wrapper">
 
-  <!-- ═══════════════════════════════
+  <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
        SIDEBAR
-  ═══════════════════════════════ -->
-  <nav id="sidebar">
+  â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+  <aside class="sidebar">
+
     <!-- Brand -->
-    <a href="/" class="sidebar-brand">
-      <div class="brand-icon">
-        <i class="bi bi-shield-shaded"></i>
-      </div>
-      <div class="brand-text">
-        <span>AI-SecurAuth</span>
-        <span>Risk-Based Auth</span>
-      </div>
+    <a href="{{ url_for('dashboard') }}" class="sidebar-brand">
+      <span class="brand-icon"><i class="bi bi-shield-fill-check"></i></span>
+      AI-SecurAuth
     </a>
 
-    <!-- Navigation links -->
-    <div class="sidebar-nav">
-      <div class="nav-section-label">Monitoring</div>
+    <!-- Navigation -->
+    <ul class="sidebar-nav">
+      <li>
+        <a href="{{ url_for('dashboard') }}"
+           class="{% if request.endpoint == 'dashboard' %}active{% endif %}">
+          <i class="bi bi-grid-1x2-fill"></i> Dashboard
+        </a>
+      </li>
+      <li>
+        <a href="{{ url_for('monitor') }}"
+           class="{% if request.endpoint == 'monitor' %}active{% endif %}">
+          <i class="bi bi-activity"></i> Monitor
+        </a>
+      </li>
+      <li>
+        <a href="{{ url_for('simulator') }}"
+           class="{% if request.endpoint == 'simulator' %}active{% endif %}">
+          <i class="bi bi-play-circle-fill"></i> Simulator
+        </a>
+      </li>
+      <li>
+        <a href="{{ url_for('incidents') }}"
+           class="{% if request.endpoint == 'incidents' %}active{% endif %}">
+          <i class="bi bi-exclamation-triangle-fill"></i> Insiden
+        </a>
+      </li>
+      <li>
+        <a href="{{ url_for('models') }}"
+           class="{% if request.endpoint == 'models' %}active{% endif %}">
+          <i class="bi bi-cpu-fill"></i> Mode ML
+        </a>
+      </li>
+      <li>
+        <a href="{{ url_for('policy') }}"
+           class="{% if request.endpoint == 'policy' %}active{% endif %}">
+          <i class="bi bi-file-earmark-text-fill"></i> Kebijakan
+        </a>
+      </li>
+      <li>
+        <a href="{{ url_for('reputation') }}"
+           class="{% if request.endpoint == 'reputation' %}active{% endif %}">
+          <i class="bi bi-geo-alt-fill"></i> Reputasi IP
+        </a>
+      </li>
+      <li>
+        <a href="{{ url_for('settings') }}"
+           class="{% if request.endpoint == 'settings' %}active{% endif %}">
+          <i class="bi bi-gear-fill"></i> Pengaturan &amp; Audit
+        </a>
+      </li>
+    </ul>
 
-      <a href="/"
-         class="nav-link {% if request.path == '/' %}active{% endif %}">
-        <i class="bi bi-speedometer2"></i>
-        <span>Dashboard</span>
-      </a>
-
-      <a href="/monitor"
-         class="nav-link {% if request.path.startswith('/monitor') %}active{% endif %}">
-        <i class="bi bi-activity"></i>
-        <span>Live Monitor</span>
-        <span class="badge bg-danger ms-auto live-pulse" style="font-size:0.6rem;">LIVE</span>
-      </a>
-
-      <div class="nav-section-label">Analisis</div>
-
-      <a href="/simulator"
-         class="nav-link {% if request.path.startswith('/simulator') %}active{% endif %}">
-        <i class="bi bi-cpu"></i>
-        <span>AI Simulator</span>
-      </a>
-
-      <a href="/incidents"
-         class="nav-link {% if request.path.startswith('/incidents') %}active{% endif %}">
-        <i class="bi bi-shield-exclamation"></i>
-        <span>Insiden</span>
-        {% if open_incidents is defined and open_incidents > 0 %}
-        <span class="badge bg-danger ms-auto" style="font-size:0.65rem;">{{ open_incidents }}</span>
-        {% endif %}
-      </a>
-
-      <div class="nav-section-label">Sistem</div>
-
-      <a href="/models"
-         class="nav-link {% if request.path.startswith('/models') %}active{% endif %}">
-        <i class="bi bi-graph-up"></i>
-        <span>Model ML</span>
-      </a>
-
-      <a href="/policy"
-         class="nav-link {% if request.path.startswith('/policy') %}active{% endif %}">
-        <i class="bi bi-sliders"></i>
-        <span>Policy Engine</span>
-      </a>
-
-      <a href="/reputation"
-         class="nav-link {% if request.path.startswith('/reputation') %}active{% endif %}">
-        <i class="bi bi-list-check"></i>
-        <span>Reputasi IP</span>
-      </a>
-
-      <a href="/audit"
-         class="nav-link {% if request.path.startswith('/audit') %}active{% endif %}">
-        <i class="bi bi-journal-text"></i>
-        <span>Audit Trail</span>
-      </a>
-
-      {% if current_user.role == 'security_engineer' %}
-      <div class="nav-section-label">Admin</div>
-      <a href="/settings"
-         class="nav-link {% if request.path.startswith('/settings') %}active{% endif %}">
-        <i class="bi bi-gear"></i>
-        <span>Pengaturan</span>
+    <!-- User footer -->
+    <div class="sidebar-footer">
+      {% if current_user.is_authenticated %}
+      <div class="sidebar-user">
+        <div class="sidebar-avatar">
+          {{ current_user.username[0] }}
+        </div>
+        <div class="sidebar-user-info">
+          <div class="sidebar-username">{{ current_user.username }}</div>
+          <div class="sidebar-role">{{ current_user.role }}</div>
+        </div>
+      </div>
+      <a href="{{ url_for('logout') }}" class="btn-logout">
+        <i class="bi bi-box-arrow-right"></i> Keluar
       </a>
       {% endif %}
     </div>
 
-    <!-- Sidebar footer with user info -->
-    <div class="sidebar-footer">
-      <div class="user-mini">
-        <div class="avatar-sm">
-          {{ current_user.username[0].upper() if current_user.is_authenticated else 'U' }}
-        </div>
-        <div class="user-info">
-          <span>{{ current_user.username if current_user.is_authenticated else 'User' }}</span>
-          <span>{{ current_user.role if current_user.is_authenticated else '—' }}</span>
-        </div>
-      </div>
-    </div>
-  </nav>
+  </aside>
 
-  <!-- ═══════════════════════════════
-       MAIN CONTENT
-  ═══════════════════════════════ -->
-  <div id="main-content">
+  <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+       MAIN
+  â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+  <div class="main-content">
 
     <!-- Topbar -->
-    <header id="topbar">
+    <header class="topbar">
       <div class="topbar-left">
-        <div>
-          <div class="topbar-title">{% block page_title %}AI-SecurAuth{% endblock %}</div>
-          <div class="topbar-subtitle">{% block page_subtitle %}Risk-Based Authentication System{% endblock %}</div>
-        </div>
+        <h1 class="page-title">{% block page_title %}Dashboard{% endblock %}</h1>
       </div>
-
       <div class="topbar-right">
-        <!-- Notification Bell (optional) -->
-        <button class="btn btn-sm btn-light border position-relative" title="Notifikasi">
-          <i class="bi bi-bell"></i>
-          {% if open_incidents is defined and open_incidents > 0 %}
-          <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger"
-                style="font-size:0.55rem;">{{ open_incidents }}</span>
-          {% endif %}
-        </button>
-
-        <!-- User badge -->
-        <div class="user-badge">
-          <div class="avatar">
-            {{ current_user.username[0].upper() if current_user.is_authenticated else 'U' }}
-          </div>
-          <div>
-            <div class="uname">{{ current_user.username if current_user.is_authenticated else 'User' }}</div>
-            <div class="urole">{{ current_user.role if current_user.is_authenticated else '—' }}</div>
-          </div>
-        </div>
-
-        <!-- Logout -->
-        <a href="/logout" class="btn-logout">
-          <i class="bi bi-box-arrow-right"></i>
-          Logout
-        </a>
+        {% if current_user.is_authenticated %}
+        <span class="topbar-username">{{ current_user.username }}</span>
+        <span class="role-badge {% if current_user.role == 'admin' %}role-admin{% elif current_user.role == 'analyst' %}role-analyst{% endif %}">
+          {{ current_user.role }}
+        </span>
+        {% endif %}
       </div>
     </header>
 
-    <!-- Flash messages -->
+    <!-- Flash Messages -->
     {% with messages = get_flashed_messages(with_categories=true) %}
-    {% if messages %}
-    <div class="flash-container mt-3">
-      {% for category, message in messages %}
-      <div class="alert alert-{{ 'danger' if category == 'error' else ('success' if category == 'success' else ('warning' if category == 'warning' else 'info')) }} alert-dismissible fade show d-flex align-items-center gap-2"
-           role="alert">
-        <i class="bi bi-{{ 'x-circle-fill' if category == 'error' else ('check-circle-fill' if category == 'success' else ('exclamation-triangle-fill' if category == 'warning' else 'info-circle-fill')) }}"></i>
-        <span>{{ message }}</span>
-        <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Tutup"></button>
-      </div>
-      {% endfor %}
-    </div>
-    {% endif %}
+      {% if messages %}
+        <div class="flash-container">
+          {% for category, message in messages %}
+            <div class="flash-alert flash-{{ category }}" role="alert">
+              {% if category == 'success' %}
+                <i class="bi bi-check-circle-fill"></i>
+              {% elif category in ['danger', 'error'] %}
+                <i class="bi bi-x-circle-fill"></i>
+              {% elif category == 'warning' %}
+                <i class="bi bi-exclamation-circle-fill"></i>
+              {% else %}
+                <i class="bi bi-info-circle-fill"></i>
+              {% endif %}
+              <span>{{ message }}</span>
+              <button class="flash-dismiss" onclick="this.parentElement.remove()">
+                <i class="bi bi-x"></i>
+              </button>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
     {% endwith %}
 
-    <!-- Page content -->
-    <div class="page-body">
+    <!-- Content -->
+    <div class="content-area">
       {% block content %}{% endblock %}
     </div>
 
-  </div><!-- /#main-content -->
-</div><!-- /.wrapper -->
+  </div>
 
-<!-- Bootstrap 5.3 JS Bundle -->
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <!-- Bootstrap JS Bundle -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
-<script>
-  // ── Live pulse badge animation ──
-  const liveBadge = document.querySelector('.live-pulse');
-  if (liveBadge) {
-    setInterval(() => {
-      liveBadge.style.opacity = liveBadge.style.opacity === '0' ? '1' : '0';
-    }, 900);
-  }
-
-  // ── Auto-dismiss alerts after 6 s ──
-  document.querySelectorAll('.alert.alert-dismissible').forEach(el => {
-    setTimeout(() => {
-      const bsAlert = bootstrap.Alert.getOrCreateInstance(el);
-      if (bsAlert) bsAlert.close();
-    }, 6000);
-  });
-</script>
-
-{% block extra_scripts %}{% endblock %}
+  {% block extra_js %}{% endblock %}
 </body>
 </html>
+

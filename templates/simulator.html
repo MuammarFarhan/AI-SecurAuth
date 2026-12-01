@@ -1,127 +1,116 @@
 {% extends 'base.html' %}
+{% block page_title %}AI Risk Simulator{% endblock %}
+
 {% block content %}
-<div class="container-fluid px-4 py-3">
+<div class="container-fluid px-4 py-4">
 
   <!-- Page Header -->
-  <div class="d-flex align-items-center gap-3 mb-4">
-    <i class="bi bi-cpu fs-3 text-warning"></i>
-    <div>
-      <h2 class="mb-0 fw-bold text-white">AI Risk Assessment &amp; Simulator</h2>
-      <small class="text-secondary">Simulasi skenario login &amp; analisis risiko ATO secara real-time</small>
-    </div>
+  <div class="mb-4">
+    <h4 class="fw-700 mb-0" style="color:var(--ink);letter-spacing:-0.5px;">
+      <i class="bi bi-cpu me-2" style="color:var(--pint-red);"></i>AI Risk Assessment & Simulator
+    </h4>
+    <p class="mb-0 mt-1" style="color:var(--mute);font-size:14px;">Simulasi skenario login &amp; analisis risiko ATO secara real-time</p>
   </div>
 
   <div class="row g-4">
-    <!-- ========== LEFT: Input Form ========== -->
+
+    <!-- ===== LEFT: Input Form ===== -->
     <div class="col-lg-5">
-      <div class="card border-0 h-100" style="background:#112240;">
-        <div class="card-header border-bottom border-secondary d-flex align-items-center gap-2 py-3">
-          <i class="bi bi-sliders text-warning"></i>
-          <span class="fw-semibold text-white">Parameter Simulasi</span>
+      <div style="background:#fff;border-radius:var(--r-md);border:1px solid var(--hairline);">
+        <div style="padding:16px 20px;border-bottom:1px solid var(--hairline);display:flex;align-items:center;gap:8px;">
+          <i class="bi bi-sliders" style="color:var(--pint-red);"></i>
+          <span style="font-weight:600;color:var(--ink);">Parameter Simulasi</span>
         </div>
-        <div class="card-body">
+        <div style="padding:20px;">
           <form id="sim-form" novalidate>
 
             <!-- IP Address -->
             <div class="mb-3">
-              <label class="form-label text-secondary small mb-1">
+              <label style="font-size:13px;font-weight:600;color:var(--mute);display:block;margin-bottom:6px;">
                 <i class="bi bi-hdd-network me-1"></i>IP Address
               </label>
-              <input type="text" id="f-ip" name="ip_address"
-                     class="form-control bg-dark text-white border-secondary"
-                     placeholder="e.g. 103.28.47.21" required>
+              <input type="text" id="f-ip" name="ip_address" placeholder="e.g. 103.28.47.21"
+                     style="width:100%;height:44px;border-radius:var(--r-md);border:1px solid var(--hairline);
+                            padding:0 15px;font-size:15px;color:var(--ink);background:#fff;outline:none;
+                            transition:border-color .15s;" required>
             </div>
 
             <!-- ASN -->
             <div class="mb-3">
-              <label class="form-label text-secondary small mb-1">
+              <label style="font-size:13px;font-weight:600;color:var(--mute);display:block;margin-bottom:6px;">
                 <i class="bi bi-diagram-3 me-1"></i>ASN
               </label>
-              <input type="text" id="f-asn" name="asn"
-                     class="form-control bg-dark text-white border-secondary"
-                     placeholder="misal AS62748">
+              <input type="text" id="f-asn" name="asn" placeholder="misal AS62748"
+                     style="width:100%;height:44px;border-radius:var(--r-md);border:1px solid var(--hairline);
+                            padding:0 15px;font-size:15px;color:var(--ink);background:#fff;outline:none;">
             </div>
 
             <!-- Country -->
             <div class="mb-3">
-              <label class="form-label text-secondary small mb-1">
+              <label style="font-size:13px;font-weight:600;color:var(--mute);display:block;margin-bottom:6px;">
                 <i class="bi bi-globe2 me-1"></i>Negara
               </label>
-              <select id="f-country" name="country" class="form-select bg-dark text-white border-secondary">
-                <option>Indonesia</option>
-                <option>Russia</option>
-                <option>Ukraine</option>
-                <option>USA</option>
-                <option>Germany</option>
-                <option>Netherlands</option>
-                <option>France</option>
-                <option>Thailand</option>
-                <option>North Korea</option>
-                <option>Iran</option>
-                <option>Unknown</option>
+              <select id="f-country" name="country"
+                      style="width:100%;height:44px;border-radius:var(--r-md);border:1px solid var(--hairline);
+                             padding:0 15px;font-size:15px;color:var(--ink);background:#fff;outline:none;">
+                <option>Indonesia</option><option>Russia</option><option>Ukraine</option>
+                <option>USA</option><option>Germany</option><option>Netherlands</option>
+                <option>France</option><option>Thailand</option><option>North Korea</option>
+                <option>Iran</option><option>Unknown</option>
               </select>
             </div>
 
             <div class="row g-2 mb-3">
-              <!-- Device Type -->
-              <div class="col-md-6">
-                <label class="form-label text-secondary small mb-1">
-                  <i class="bi bi-device-ssd me-1"></i>Device Type
-                </label>
-                <select id="f-device" name="device_type" class="form-select bg-dark text-white border-secondary">
+              <div class="col-6">
+                <label style="font-size:13px;font-weight:600;color:var(--mute);display:block;margin-bottom:6px;">Device</label>
+                <select id="f-device" name="device_type"
+                        style="width:100%;height:44px;border-radius:var(--r-md);border:1px solid var(--hairline);
+                               padding:0 12px;font-size:14px;color:var(--ink);background:#fff;outline:none;">
                   <option value="desktop">Desktop</option>
                   <option value="mobile">Mobile</option>
                   <option value="tablet">Tablet</option>
                 </select>
               </div>
-              <!-- OS -->
-              <div class="col-md-6">
-                <label class="form-label text-secondary small mb-1">
-                  <i class="bi bi-windows me-1"></i>OS
-                </label>
-                <select id="f-os" name="os" class="form-select bg-dark text-white border-secondary">
-                  <option>Windows 11</option>
-                  <option>Windows 10</option>
-                  <option>Linux</option>
-                  <option>macOS</option>
-                  <option>Android 14</option>
-                  <option>Android 13</option>
-                  <option>iOS 17</option>
-                  <option>iOS 16</option>
+              <div class="col-6">
+                <label style="font-size:13px;font-weight:600;color:var(--mute);display:block;margin-bottom:6px;">OS</label>
+                <select id="f-os" name="os"
+                        style="width:100%;height:44px;border-radius:var(--r-md);border:1px solid var(--hairline);
+                               padding:0 12px;font-size:14px;color:var(--ink);background:#fff;outline:none;">
+                  <option>Windows 11</option><option>Windows 10</option><option>Linux</option>
+                  <option>macOS</option><option>Android 14</option><option>iOS 17</option>
                 </select>
               </div>
             </div>
 
             <!-- Browser -->
             <div class="mb-3">
-              <label class="form-label text-secondary small mb-1">
+              <label style="font-size:13px;font-weight:600;color:var(--mute);display:block;margin-bottom:6px;">
                 <i class="bi bi-browser-chrome me-1"></i>Browser
               </label>
-              <select id="f-browser" name="browser" class="form-select bg-dark text-white border-secondary">
-                <option>Chrome 128</option>
-                <option>Firefox 119</option>
-                <option>Safari 17</option>
-                <option>Edge 118</option>
-                <option>IE 11</option>
+              <select id="f-browser" name="browser"
+                      style="width:100%;height:44px;border-radius:var(--r-md);border:1px solid var(--hairline);
+                             padding:0 15px;font-size:15px;color:var(--ink);background:#fff;outline:none;">
+                <option>Chrome 128</option><option>Firefox 119</option>
+                <option>Safari 17</option><option>Edge 118</option><option>IE 11</option>
               </select>
             </div>
 
             <!-- RTT -->
             <div class="mb-3">
-              <label class="form-label text-secondary small mb-1">
+              <label style="font-size:13px;font-weight:600;color:var(--mute);display:block;margin-bottom:6px;">
                 <i class="bi bi-speedometer2 me-1"></i>RTT (ms)
               </label>
-              <input type="number" id="f-rtt" name="rtt_ms" min="1" max="9999"
-                     class="form-control bg-dark text-white border-secondary"
-                     placeholder="e.g. 320" required>
+              <input type="number" id="f-rtt" name="rtt_ms" min="1" max="9999" placeholder="e.g. 320"
+                     style="width:100%;height:44px;border-radius:var(--r-md);border:1px solid var(--hairline);
+                            padding:0 15px;font-size:15px;color:var(--ink);background:#fff;outline:none;">
             </div>
 
-            <!-- Toggle: Attack IP -->
-            <div class="d-flex align-items-center justify-content-between mb-3 p-2 rounded"
-                 style="background:#0d1b2a;">
+            <!-- Attack IP Toggle -->
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;
+                        background:var(--surface-card);border-radius:var(--r-md);margin-bottom:12px;">
               <div>
-                <div class="text-white small fw-semibold">Is Attack IP?</div>
-                <div class="text-secondary" style="font-size:.75rem;">IP tercantum di threat intelligence</div>
+                <div style="font-size:14px;font-weight:600;color:var(--ink);">Is Attack IP?</div>
+                <div style="font-size:12px;color:var(--mute);">IP tercantum di threat intelligence</div>
               </div>
               <div class="form-check form-switch mb-0">
                 <input class="form-check-input" type="checkbox" id="f-attack" name="is_attack_ip"
@@ -129,54 +118,54 @@
               </div>
             </div>
 
-            <!-- Toggle: Model -->
-            <div class="d-flex align-items-center justify-content-between mb-4 p-2 rounded"
-                 style="background:#0d1b2a;">
-              <div>
-                <div class="text-white small fw-semibold">Gunakan XGBoost / Random Forest</div>
-                <div class="text-secondary" style="font-size:.75rem;">
-                  <span id="model-label-off">OFF = Logistic Regression</span>
-                  <span id="model-label-on" class="d-none">ON = XGBoost + RF Ensemble</span>
-                </div>
-              </div>
-              <div class="form-check form-switch mb-0">
-                <input class="form-check-input" type="checkbox" id="f-model" name="use_advanced_model"
-                       role="switch" style="width:2.5em;height:1.3em;">
-              </div>
+            <!-- Model Select -->
+            <div class="mb-4">
+              <label style="font-size:13px;font-weight:600;color:var(--mute);display:block;margin-bottom:6px;">Model</label>
+              <select id="f-model" name="model"
+                      style="width:100%;height:44px;border-radius:var(--r-md);border:1px solid var(--hairline);
+                             padding:0 15px;font-size:15px;color:var(--ink);background:#fff;outline:none;">
+                <option value="xgboost">XGBoost</option>
+                <option value="random_forest">Random Forest</option>
+              </select>
             </div>
 
             <!-- Submit -->
-            <button type="submit" id="btn-submit" class="btn btn-primary btn-lg w-100 fw-semibold">
-              <span id="btn-normal"><i class="bi bi-play-circle me-2"></i>Jalankan Simulasi</span>
+            <button type="submit" id="btn-submit"
+                    style="width:100%;height:44px;border-radius:var(--r-md);background:var(--pint-red);
+                           color:#fff;font-size:14px;font-weight:700;border:none;cursor:pointer;
+                           display:flex;align-items:center;justify-content:center;gap:8px;
+                           transition:background .15s;">
+              <span id="btn-normal"><i class="bi bi-play-circle-fill"></i> Jalankan Simulasi</span>
               <span id="btn-loading" class="d-none">
-                <span class="spinner-border spinner-border-sm me-2" role="status"></span>
-                Memproses…
+                <span class="spinner-border spinner-border-sm me-1" role="status"></span>Memproses…
               </span>
             </button>
-
           </form>
         </div>
       </div>
     </div>
 
-    <!-- ========== RIGHT: Results Panel ========== -->
+    <!-- ===== RIGHT: Results Panel ===== -->
     <div class="col-lg-7">
-      <div class="card border-0" style="background:#112240;min-height:300px;">
-        <div class="card-header border-bottom border-secondary d-flex align-items-center gap-2 py-3">
-          <i class="bi bi-graph-up-arrow text-warning"></i>
-          <span class="fw-semibold text-white">Hasil Analisis AI</span>
-          <span id="result-model-badge" class="badge bg-secondary ms-auto d-none"></span>
+      <div style="background:#fff;border-radius:var(--r-md);border:1px solid var(--hairline);min-height:400px;">
+        <div style="padding:16px 20px;border-bottom:1px solid var(--hairline);display:flex;align-items:center;gap:8px;">
+          <i class="bi bi-graph-up-arrow" style="color:var(--pint-red);"></i>
+          <span style="font-weight:600;color:var(--ink);">Hasil Analisis AI</span>
+          <span id="result-model-badge"
+                style="margin-left:auto;padding:3px 10px;border-radius:var(--r-full);background:var(--surface-card);
+                       font-size:12px;font-weight:600;color:var(--mute);display:none;"></span>
         </div>
-        <div class="card-body">
+        <div style="padding:24px;">
 
-          <!-- Empty / initial state -->
-          <div id="result-empty" class="text-center py-5 text-secondary">
-            <i class="bi bi-shield-shaded fs-1 d-block mb-3 opacity-25"></i>
-            <p class="mb-0">Isi form dan jalankan simulasi untuk melihat hasil penilaian risiko.</p>
+          <!-- Empty state -->
+          <div id="result-empty" style="text-align:center;padding:48px 24px;color:var(--ash);">
+            <i class="bi bi-shield-shaded" style="font-size:48px;display:block;margin-bottom:12px;opacity:.3;"></i>
+            <div style="font-size:15px;">Isi form dan jalankan simulasi untuk melihat hasil penilaian risiko.</div>
           </div>
 
           <!-- Error state -->
-          <div id="result-error" class="alert alert-danger d-none" role="alert">
+          <div id="result-error" class="d-none"
+               style="padding:14px 16px;border-radius:var(--r-md);background:#ffe4e6;color:var(--error);font-size:14px;margin-bottom:16px;">
             <i class="bi bi-exclamation-triangle-fill me-2"></i>
             <span id="error-msg">Terjadi kesalahan.</span>
           </div>
@@ -184,101 +173,77 @@
           <!-- Result content -->
           <div id="result-content" class="d-none">
 
-            <!-- Gauge + Decision (side by side) -->
+            <!-- Score + Decision -->
             <div class="row g-3 mb-4 align-items-center">
-              <!-- Gauge -->
+              <!-- Progress bar score -->
               <div class="col-sm-5 text-center">
-                <div class="gauge-container mx-auto position-relative"
-                     style="width:150px;height:150px;">
-                  <div id="gauge-circle"
-                       style="width:150px;height:150px;border-radius:50%;
-                              background:conic-gradient(#22c55e 0deg, #22c55e 0deg, #1e293b 0deg 360deg);
-                              display:flex;align-items:center;justify-content:center;
-                              transition:background .6s ease;">
-                    <div style="width:110px;height:110px;border-radius:50%;
-                                background:#112240;display:flex;flex-direction:column;
-                                align-items:center;justify-content:center;">
-                      <span id="gauge-pct" class="fw-bold text-white" style="font-size:2rem;">0%</span>
-                      <span class="text-secondary small">Risk Score</span>
-                    </div>
-                  </div>
+                <div id="gauge-pct" style="font-size:48px;font-weight:700;color:var(--ink);line-height:1;">0%</div>
+                <div style="margin:8px 0;height:10px;background:var(--surface-card);border-radius:99px;overflow:hidden;">
+                  <div id="gauge-bar" style="height:100%;width:0%;background:var(--pint-red);border-radius:99px;transition:width .6s ease;"></div>
                 </div>
-                <div class="mt-2 small text-secondary" id="gauge-level-text">—</div>
+                <div id="gauge-level-text" style="font-size:13px;color:var(--mute);">—</div>
               </div>
+
               <!-- Decision badge -->
               <div class="col-sm-7 text-center">
-                <div class="mb-2 text-secondary small text-uppercase letter-spacing-1">Keputusan AI</div>
+                <div style="font-size:12px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px;">Keputusan AI</div>
                 <div id="decision-badge"
-                     class="d-inline-flex align-items-center gap-2 px-4 py-3 rounded-3 fw-bold fs-5"
-                     style="background:#1e293b;color:#94a3b8;">
+                     style="display:inline-flex;align-items:center;gap:8px;padding:14px 24px;
+                            border-radius:var(--r-md);font-weight:700;font-size:18px;
+                            background:var(--surface-card);color:var(--mute);">
                   <i class="bi bi-hourglass" id="decision-icon"></i>
                   <span id="decision-text">—</span>
                 </div>
-                <div class="mt-3 text-secondary small" id="decision-detail"></div>
+                <div id="decision-detail" style="margin-top:8px;font-size:12px;color:var(--mute);"></div>
               </div>
             </div>
 
-            <hr class="border-secondary my-3">
+            <hr style="border-color:var(--hairline);margin:20px 0;">
 
-            <!-- Feature Contributions Table -->
-            <div class="mb-3">
-              <h6 class="text-warning mb-2 fw-semibold">
-                <i class="bi bi-bar-chart-steps me-1"></i>Kontribusi Fitur
-              </h6>
-              <div class="table-responsive">
-                <table class="table table-dark table-sm align-middle mb-0" style="font-size:.85rem;">
-                  <thead>
-                    <tr class="text-secondary">
-                      <th class="fw-normal">Fitur</th>
-                      <th class="fw-normal text-end" style="width:90px;">Kontribusi</th>
-                      <th class="fw-normal">Keterangan</th>
-                    </tr>
-                  </thead>
-                  <tbody id="feature-table-body">
-                    <tr>
-                      <td colspan="3" class="text-secondary text-center">—</td>
-                    </tr>
-                  </tbody>
-                </table>
+            <!-- Feature Contributions -->
+            <div>
+              <div style="font-size:14px;font-weight:600;color:var(--ink);margin-bottom:12px;">
+                <i class="bi bi-bar-chart-steps me-1" style="color:var(--pint-red);"></i>Kontribusi Fitur
               </div>
+              <table style="width:100%;border-collapse:collapse;font-size:13px;">
+                <thead>
+                  <tr style="border-bottom:1px solid var(--hairline);">
+                    <th style="padding:8px 0;color:var(--mute);font-weight:600;text-align:left;">Fitur</th>
+                    <th style="padding:8px 0;color:var(--mute);font-weight:600;text-align:right;width:90px;">Kontribusi</th>
+                    <th style="padding:8px 0;color:var(--mute);font-weight:600;text-align:left;padding-left:12px;">Keterangan</th>
+                  </tr>
+                </thead>
+                <tbody id="feature-table-body">
+                  <tr><td colspan="3" style="text-align:center;color:var(--ash);padding:16px 0;">—</td></tr>
+                </tbody>
+              </table>
             </div>
 
             <!-- Model Info -->
-            <div class="p-2 rounded small text-secondary d-flex align-items-center gap-2"
-                 style="background:#0d1b2a;">
-              <i class="bi bi-info-circle text-info"></i>
-              Model: <strong class="text-white" id="info-model">—</strong>
-              &nbsp;|&nbsp; Latency: <strong class="text-white" id="info-latency">—</strong>
+            <div style="margin-top:16px;padding:10px 14px;background:var(--surface-card);border-radius:var(--r-md);
+                        font-size:13px;color:var(--mute);display:flex;gap:16px;flex-wrap:wrap;">
+              <span>Model: <strong id="info-model" style="color:var(--ink);">—</strong></span>
+              <span>Latency: <strong id="info-latency" style="color:var(--ink);">—</strong></span>
             </div>
           </div>
-
         </div>
       </div>
     </div>
   </div>
 </div>
 
-<!-- ===== STYLES ===== -->
-<style>
-  .form-switch .form-check-input:checked { background-color: #f59e0b; border-color: #f59e0b; }
-  .form-control:focus, .form-select:focus { border-color: #f59e0b !important; box-shadow: 0 0 0 .2rem rgba(245,158,11,.2); }
-</style>
-
-<!-- ===== SCRIPTS ===== -->
 <script>
 (function () {
   const form        = document.getElementById('sim-form');
   const btnNormal   = document.getElementById('btn-normal');
   const btnLoading  = document.getElementById('btn-loading');
   const btnSubmit   = document.getElementById('btn-submit');
-
   const resultEmpty   = document.getElementById('result-empty');
   const resultError   = document.getElementById('result-error');
   const resultContent = document.getElementById('result-content');
   const errorMsg      = document.getElementById('error-msg');
-
-  const gaugeCircle   = document.getElementById('gauge-circle');
   const gaugePct      = document.getElementById('gauge-pct');
+  const gaugeBar      = document.getElementById('gauge-bar');
   const gaugeLevelTxt = document.getElementById('gauge-level-text');
   const decisionBadge = document.getElementById('decision-badge');
   const decisionIcon  = document.getElementById('decision-icon');
@@ -289,78 +254,59 @@
   const infoLatency   = document.getElementById('info-latency');
   const modelBadge    = document.getElementById('result-model-badge');
 
-  const fModel      = document.getElementById('f-model');
-  const labelOff    = document.getElementById('model-label-off');
-  const labelOn     = document.getElementById('model-label-on');
+  // hover effect for submit button
+  btnSubmit.addEventListener('mouseover', () => btnSubmit.style.background = '#cc001f');
+  btnSubmit.addEventListener('mouseout',  () => { if (!btnSubmit.disabled) btnSubmit.style.background = '#e60023'; });
 
-  fModel.addEventListener('change', () => {
-    labelOff.classList.toggle('d-none', fModel.checked);
-    labelOn.classList.toggle('d-none', !fModel.checked);
-  });
-
-  /* ---- gauge update ---- */
   function updateGauge(score) {
-    const deg   = Math.round(score * 3.6); // 0-360
-    const color = score >= 70 ? '#ef4444' : score >= 30 ? '#f59e0b' : '#22c55e';
-    const bg    = score >= 70 ? '#2d0b0b' : score >= 30 ? '#2d1f00' : '#0a2d1a';
-    gaugeCircle.style.background =
-      `conic-gradient(${color} 0deg ${deg}deg, #1e293b ${deg}deg 360deg)`;
+    const color = score >= 70 ? '#e60023' : score >= 30 ? '#d97706' : '#059669';
     gaugePct.textContent = score + '%';
     gaugePct.style.color = color;
-    gaugeLevelTxt.textContent = score >= 70 ? '🔴 Risiko Tinggi'
-                              : score >= 30 ? '🟡 Risiko Sedang'
-                              :               '🟢 Risiko Rendah';
+    gaugeBar.style.width = score + '%';
+    gaugeBar.style.background = color;
+    gaugeLevelTxt.textContent = score >= 70 ? '🔴 Risiko Tinggi' : score >= 30 ? '🟡 Risiko Sedang' : '🟢 Risiko Rendah';
   }
 
-  /* ---- decision badge update ---- */
   const DECISIONS = {
-    allow:         { label:'IZINKAN',      icon:'bi-check-circle-fill', color:'#22c55e', bg:'#052e16' },
-    challenge_mfa: { label:'TUNTUT MFA',   icon:'bi-shield-lock-fill',  color:'#f59e0b', bg:'#2d1f00' },
-    block:         { label:'BLOKIR',       icon:'bi-slash-circle-fill', color:'#ef4444', bg:'#2d0b0b' },
+    allow:         { label:'IZINKAN',    icon:'bi-check-circle-fill', color:'#059669', bg:'#c7f0da' },
+    challenge_mfa: { label:'TUNTUT MFA', icon:'bi-shield-lock-fill',  color:'#d97706', bg:'#fef9c3' },
+    block:         { label:'BLOKIR',     icon:'bi-slash-circle-fill', color:'#9e0a0a', bg:'#ffe4e6' },
   };
   function updateDecision(d, detail) {
-    const cfg = DECISIONS[d] || { label: d, icon:'bi-question', color:'#94a3b8', bg:'#1e293b' };
+    const cfg = DECISIONS[d] || { label: d, icon:'bi-question', color:'#62625b', bg:'#f6f6f3' };
     decisionBadge.style.background = cfg.bg;
-    decisionBadge.style.color      = cfg.color;
+    decisionBadge.style.color = cfg.color;
     decisionIcon.className = 'bi ' + cfg.icon;
     decisionText.textContent = cfg.label;
     decisionDetail.textContent = detail || '';
   }
 
-  /* ---- feature table ---- */
   function renderFeatures(features) {
     if (!features || !features.length) {
-      featureTbody.innerHTML = '<tr><td colspan="3" class="text-secondary text-center">Tidak tersedia</td></tr>';
+      featureTbody.innerHTML = '<tr><td colspan="3" style="text-align:center;color:#91918c;padding:16px 0;">Tidak tersedia</td></tr>';
       return;
     }
     featureTbody.innerHTML = features.map(f => {
-      const pct    = parseFloat(f.contribution || 0).toFixed(1);
-      const barW   = Math.min(100, Math.abs(pct * 2));
-      const barCol = pct > 0 ? '#ef4444' : '#22c55e';
-      return `
-        <tr>
-          <td class="text-white">${f.feature}</td>
-          <td class="text-end">
-            <div class="d-flex align-items-center justify-content-end gap-2">
-              <div class="progress flex-grow-1" style="height:4px;max-width:60px;background:#1e293b;">
-                <div class="progress-bar" style="width:${barW}%;background:${barCol};"></div>
-              </div>
-              <span style="color:${barCol};min-width:38px;" class="fw-semibold">${pct}%</span>
-            </div>
-          </td>
-          <td class="text-secondary">${f.description || '—'}</td>
-        </tr>`;
+      const pct = parseFloat(f.contribution || 0).toFixed(1);
+      const col = pct > 0 ? '#e60023' : '#059669';
+      return `<tr style="border-bottom:1px solid #f6f6f3;">
+        <td style="padding:8px 0;color:#000;font-weight:600;">${f.feature}</td>
+        <td style="padding:8px 0;text-align:right;">
+          <span style="color:${col};font-weight:700;">${pct > 0 ? '+' : ''}${pct}%</span>
+        </td>
+        <td style="padding:8px 0 8px 12px;color:#62625b;">${f.note || '—'}</td>
+      </tr>`;
     }).join('');
   }
 
-  /* ---- setLoading ---- */
   function setLoading(on) {
     btnSubmit.disabled = on;
     btnNormal.classList.toggle('d-none', on);
     btnLoading.classList.toggle('d-none', !on);
+    if (on) btnSubmit.style.background = '#cc001f';
+    else btnSubmit.style.background = '#e60023';
   }
 
-  /* ---- show/hide panels ---- */
   function showResult() {
     resultEmpty.classList.add('d-none');
     resultError.classList.add('d-none');
@@ -373,45 +319,38 @@
     errorMsg.textContent = msg;
   }
 
-  /* ---- form submit ---- */
   form.addEventListener('submit', async function (e) {
     e.preventDefault();
     setLoading(true);
-
     const payload = {
-      ip_address:          document.getElementById('f-ip').value.trim(),
-      asn:                 document.getElementById('f-asn').value.trim(),
-      country:             document.getElementById('f-country').value,
-      device_type:         document.getElementById('f-device').value,
-      os:                  document.getElementById('f-os').value,
-      browser:             document.getElementById('f-browser').value,
-      rtt_ms:              parseInt(document.getElementById('f-rtt').value) || 0,
-      is_attack_ip:        document.getElementById('f-attack').checked,
-      use_advanced_model:  document.getElementById('f-model').checked,
+      ip_address:   document.getElementById('f-ip').value.trim(),
+      asn:          document.getElementById('f-asn').value.trim(),
+      country:      document.getElementById('f-country').value,
+      device_type:  document.getElementById('f-device').value,
+      os:           document.getElementById('f-os').value,
+      browser:      document.getElementById('f-browser').value,
+      rtt_ms:       parseInt(document.getElementById('f-rtt').value) || 100,
+      is_attack_ip: document.getElementById('f-attack').checked ? 1 : 0,
+      model:        document.getElementById('f-model').value,
     };
-
     try {
       const resp = await fetch('/api/simulate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
-
-      if (!resp.ok) throw new Error(`Server error ${resp.status}`);
       const data = await resp.json();
-
+      if (!data.success) throw new Error(data.error || 'Server error');
       showResult();
-      updateGauge(Math.round(data.risk_score || 0));
-      updateDecision(data.decision, data.decision_reason || '');
-      renderFeatures(data.feature_contributions || []);
+      updateGauge(Math.round(data.score || 0));
+      updateDecision(data.decision, '');
+      renderFeatures(data.contributions || []);
       infoModel.textContent   = data.model_used || '—';
-      infoLatency.textContent = data.latency_ms != null ? data.latency_ms + ' ms' : '—';
-
-      modelBadge.textContent = data.model_used || '';
-      modelBadge.classList.remove('d-none');
-
+      infoLatency.textContent = '—';
+      modelBadge.textContent  = data.model_used || '';
+      modelBadge.style.display = 'inline-block';
     } catch (err) {
-      showError('Gagal menghubungi server: ' + err.message);
+      showError('Gagal: ' + err.message);
     } finally {
       setLoading(false);
     }

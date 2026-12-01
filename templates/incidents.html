@@ -1,172 +1,140 @@
 {% extends 'base.html' %}
+{% block page_title %}Threat & Incident Investigation{% endblock %}
+
 {% block content %}
-<div class="container-fluid px-4 py-3">
+<div class="container-fluid px-4 py-4">
 
   <!-- Page Header -->
   <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
-    <div class="d-flex align-items-center gap-3">
-      <i class="bi bi-shield-exclamation fs-3 text-warning"></i>
-      <div>
-        <h2 class="mb-0 fw-bold text-white">Threat &amp; Incident Investigation</h2>
-        <small class="text-secondary">Kelola, investigasi, dan tutup insiden keamanan ATO</small>
-      </div>
+    <div>
+      <h4 class="fw-700 mb-0" style="color:var(--ink);letter-spacing:-0.5px;">
+        <i class="bi bi-shield-exclamation me-2" style="color:var(--pint-red);"></i>Threat & Incident Investigation
+      </h4>
+      <p class="mb-0 mt-1" style="color:var(--mute);font-size:14px;">Kelola, investigasi, dan tutup insiden keamanan ATO</p>
     </div>
-    <a href="/incidents/new" class="btn btn-warning fw-semibold">
-      <i class="bi bi-plus-circle me-1"></i>Buat Insiden
+  </div>
+
+  <!-- Filter Chips -->
+  <div class="d-flex flex-wrap gap-2 mb-4">
+    {% set statuses = [
+      ('all',            'Semua',          'bi-grid-3x3-gap'),
+      ('open',           'Open',           'bi-folder2-open'),
+      ('investigating',  'Investigating',  'bi-search'),
+      ('resolved',       'Resolved',       'bi-check2-circle'),
+      ('false_positive', 'False Positive', 'bi-patch-question'),
+    ] %}
+    {% for val, label, icon in statuses %}
+    <a href="?status={{ val }}"
+       style="display:inline-flex;align-items:center;gap:6px;padding:8px 16px;
+              border-radius:var(--r-full);font-size:14px;font-weight:600;text-decoration:none;
+              transition:all .15s;
+              {% if status_filter == val or (val == 'all' and not status_filter) %}
+                background:var(--ink);color:#fff;
+              {% else %}
+                background:var(--surface-card);color:var(--body-text);border:1px solid var(--hairline);
+              {% endif %}">
+      <i class="bi {{ icon }}"></i>{{ label }}
     </a>
+    {% endfor %}
   </div>
 
-  <!-- Status Filter Tabs -->
-  <div class="card border-0 mb-3" style="background:#112240;">
-    <div class="card-body py-2 px-3">
-      <ul class="nav nav-pills gap-1 flex-wrap">
-        {% set statuses = [
-          ('',               'Semua',          'bi-grid-3x3-gap',    'secondary'),
-          ('open',           'Open',           'bi-folder2-open',    'danger'),
-          ('investigating',  'Investigating',  'bi-search',          'warning'),
-          ('resolved',       'Resolved',       'bi-check2-circle',   'success'),
-          ('false_positive', 'False Positive', 'bi-patch-question',  'info'),
-        ] %}
-        {% for val, label, icon, color in statuses %}
-        <li class="nav-item">
-          <a class="nav-link py-1 px-3 {% if status_filter == val or (val == '' and not status_filter) %}active bg-primary{% else %}text-secondary{% endif %}"
-             href="?status={{ val }}">
-            <i class="bi {{ icon }} me-1"></i>{{ label }}
-          </a>
-        </li>
-        {% endfor %}
-      </ul>
-    </div>
-  </div>
+  <!-- Incidents List -->
+  {% if incidents %}
+    <div class="d-flex flex-column gap-3">
+      {% for inc in incidents %}
+      <div style="background:#fff;border-radius:var(--r-md);border:1px solid var(--hairline);padding:16px 20px;">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
 
-  <!-- Incidents Table Card -->
-  <div class="card border-0" style="background:#0d1b2a;">
-    <div class="card-body p-0">
-      <div class="table-responsive">
-        <table class="table table-dark table-hover align-middle mb-0">
-          <thead style="background:#112240;position:sticky;top:0;z-index:1;">
-            <tr>
-              <th class="text-secondary fw-normal small px-3">ID</th>
-              <th class="text-secondary fw-normal small">Judul Insiden</th>
-              <th class="text-secondary fw-normal small">Severity</th>
-              <th class="text-secondary fw-normal small">Status</th>
-              <th class="text-secondary fw-normal small">IP Sumber</th>
-              <th class="text-secondary fw-normal small">Negara</th>
-              <th class="text-secondary fw-normal small">Tanggal</th>
-              <th class="text-secondary fw-normal small">Assignee</th>
-              <th class="text-secondary fw-normal small text-center">Aksi</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% if incidents %}
-              {% for inc in incidents %}
-              <tr>
-                <!-- ID -->
-                <td class="px-3 font-monospace text-secondary small">#{{ inc.id }}</td>
-
-                <!-- Title -->
-                <td>
-                  <div class="text-white fw-semibold small">{{ inc.title }}</div>
-                  {% if inc.description %}
-                  <div class="text-secondary" style="font-size:.75rem;max-width:260px;
-                       overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
-                    {{ inc.description | truncate(60) }}
-                  </div>
-                  {% endif %}
-                </td>
-
-                <!-- Severity -->
-                <td>
-                  {% if inc.severity == 'critical' %}
-                    <span class="badge" style="background:#7f1d1d;color:#fca5a5;letter-spacing:.04em;">
-                      <i class="bi bi-radioactive me-1"></i>Critical
-                    </span>
-                  {% elif inc.severity == 'high' %}
-                    <span class="badge" style="background:#991b1b;color:#fca5a5;">
-                      <i class="bi bi-exclamation-triangle-fill me-1"></i>High
-                    </span>
-                  {% elif inc.severity == 'medium' %}
-                    <span class="badge" style="background:#78350f;color:#fcd34d;">
-                      <i class="bi bi-exclamation-circle me-1"></i>Medium
-                    </span>
-                  {% else %}
-                    <span class="badge" style="background:#14532d;color:#86efac;">
-                      <i class="bi bi-info-circle me-1"></i>Low
-                    </span>
-                  {% endif %}
-                </td>
-
-                <!-- Status -->
-                <td>
-                  {% if inc.status == 'open' %}
-                    <span class="badge rounded-pill bg-danger bg-opacity-25 text-danger border border-danger border-opacity-25">
-                      <i class="bi bi-circle-fill me-1" style="font-size:.5em;"></i>Open
-                    </span>
-                  {% elif inc.status == 'investigating' %}
-                    <span class="badge rounded-pill bg-warning bg-opacity-25 text-warning border border-warning border-opacity-25">
-                      <i class="bi bi-circle-fill me-1" style="font-size:.5em;"></i>Investigating
-                    </span>
-                  {% elif inc.status == 'resolved' %}
-                    <span class="badge rounded-pill bg-success bg-opacity-25 text-success border border-success border-opacity-25">
-                      <i class="bi bi-circle-fill me-1" style="font-size:.5em;"></i>Resolved
-                    </span>
-                  {% elif inc.status == 'false_positive' %}
-                    <span class="badge rounded-pill bg-info bg-opacity-25 text-info border border-info border-opacity-25">
-                      <i class="bi bi-circle-fill me-1" style="font-size:.5em;"></i>False Positive
-                    </span>
-                  {% else %}
-                    <span class="badge bg-secondary">{{ inc.status }}</span>
-                  {% endif %}
-                </td>
-
-                <!-- IP -->
-                <td class="font-monospace small text-info">{{ inc.ip_address or '—' }}</td>
-
-                <!-- Country -->
-                <td class="small text-white">{{ inc.country or '—' }}</td>
-
-                <!-- Date -->
-                <td class="small text-secondary" style="white-space:nowrap;">
-                  {{ inc.created_at }}
-                </td>
-
-                <!-- Assignee -->
-                <td class="small">
-                  {% if inc.assignee %}
-                    <div class="d-flex align-items-center gap-2">
-                      <div class="rounded-circle bg-primary d-flex align-items-center justify-content-center"
-                           style="width:24px;height:24px;font-size:.65rem;">
-                        {{ inc.assignee[0] | upper }}
-                      </div>
-                      <span class="text-white">{{ inc.assignee }}</span>
-                    </div>
-                  {% else %}
-                    <span class="text-secondary">—</span>
-                  {% endif %}
-                </td>
-
-                <!-- Action -->
-                <td class="text-center">
-                  <a href="/incidents/{{ inc.id }}"
-                     class="btn btn-sm btn-outline-primary py-0 px-2">
-                    <i class="bi bi-arrow-right-circle me-1"></i>Detail
-                  </a>
-                </td>
-              </tr>
-              {% endfor %}
+          <!-- Kiri: Status + Info -->
+          <div class="d-flex align-items-center gap-3 flex-wrap">
+            <!-- Badge Status -->
+            {% if inc.status == 'open' %}
+              <span style="padding:5px 12px;border-radius:var(--r-full);font-size:12px;font-weight:700;
+                           background:#ffe4e6;color:#9e0a0a;">
+                <i class="bi bi-circle-fill me-1" style="font-size:7px;"></i>Open
+              </span>
+            {% elif inc.status == 'investigating' %}
+              <span style="padding:5px 12px;border-radius:var(--r-full);font-size:12px;font-weight:700;
+                           background:#fef9c3;color:#854d0e;">
+                <i class="bi bi-circle-fill me-1" style="font-size:7px;"></i>Investigating
+              </span>
+            {% elif inc.status == 'resolved' %}
+              <span style="padding:5px 12px;border-radius:var(--r-full);font-size:12px;font-weight:700;
+                           background:var(--success-pale);color:var(--success-deep);">
+                <i class="bi bi-circle-fill me-1" style="font-size:7px;"></i>Resolved
+              </span>
             {% else %}
-              <tr>
-                <td colspan="9" class="text-center text-secondary py-5">
-                  <i class="bi bi-shield-check fs-2 d-block mb-2 text-success opacity-50"></i>
-                  Tidak ada insiden {% if status_filter %}dengan status <strong>{{ status_filter }}</strong>{% endif %}
-                </td>
-              </tr>
+              <span style="padding:5px 12px;border-radius:var(--r-full);font-size:12px;font-weight:700;
+                           background:var(--surface-card);color:var(--mute);">
+                <i class="bi bi-circle-fill me-1" style="font-size:7px;"></i>{{ inc.status | replace('_',' ') | title }}
+              </span>
             {% endif %}
-          </tbody>
-        </table>
+
+            <!-- Info -->
+            <div>
+              <div style="font-weight:700;color:var(--ink);font-size:15px;">
+                <i class="bi bi-hdd-network me-1" style="color:var(--mute);"></i>{{ inc.ip_address or '—' }}
+                {% if inc.country %}
+                  <span style="font-weight:400;color:var(--mute);font-size:13px;margin-left:6px;">
+                    <i class="bi bi-geo-alt"></i> {{ inc.country }}
+                  </span>
+                {% endif %}
+              </div>
+              <div style="margin-top:6px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+                <!-- Risk Score bar -->
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span style="font-size:12px;color:var(--mute);">Risk</span>
+                  <div style="width:80px;height:6px;background:var(--surface-card);border-radius:99px;overflow:hidden;">
+                    <div style="height:100%;width:{{ inc.risk_score or 0 }}%;background:var(--pint-red);border-radius:99px;"></div>
+                  </div>
+                  <span style="font-size:12px;font-weight:700;color:var(--pint-red);">{{ inc.risk_score or 0 }}%</span>
+                </div>
+                {% if inc.login_time %}
+                <span style="font-size:12px;color:var(--mute);">
+                  <i class="bi bi-clock me-1"></i>{{ inc.login_time }}
+                </span>
+                {% endif %}
+                {% if inc.assignee_name %}
+                <span style="font-size:12px;color:var(--mute);">
+                  <i class="bi bi-person-fill me-1"></i>{{ inc.assignee_name }}
+                </span>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+
+          <!-- Kanan: Tombol Lihat Detail -->
+          <a href="{{ url_for('incident_detail', inc_id=inc.id) }}"
+             style="display:inline-flex;align-items:center;gap:6px;padding:8px 18px;
+                    border-radius:var(--r-md);background:var(--pint-red);color:#fff;
+                    font-size:14px;font-weight:700;text-decoration:none;
+                    transition:background .15s;"
+             onmouseover="this.style.background='var(--pint-red-pressed)'"
+             onmouseout="this.style.background='var(--pint-red)'">
+            <i class="bi bi-arrow-right-circle"></i>Lihat Detail
+          </a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+  {% else %}
+    <!-- Empty State -->
+    <div style="background:#fff;border-radius:var(--r-md);border:1px solid var(--hairline);
+                padding:64px 32px;text-align:center;">
+      <i class="bi bi-shield-check" style="font-size:48px;color:var(--success-deep);opacity:.4;display:block;margin-bottom:12px;"></i>
+      <div style="font-size:18px;font-weight:600;color:var(--ink);margin-bottom:6px;">
+        Tidak ada insiden ditemukan
+      </div>
+      <div style="font-size:14px;color:var(--mute);">
+        {% if status_filter and status_filter != 'all' %}
+          Tidak ada insiden dengan status <strong>{{ status_filter | replace('_',' ') | title }}</strong>.
+        {% else %}
+          Semua aman — tidak ada insiden aktif saat ini.
+        {% endif %}
       </div>
     </div>
-  </div>
+  {% endif %}
 
 </div>
 {% endblock %}

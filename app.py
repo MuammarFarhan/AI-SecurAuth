@@ -505,6 +505,42 @@ def settings():
     users_list = query('SELECT * FROM users ORDER BY created_at DESC', fetchall=True)
     return render_template('settings.html', users_list=users_list)
 
+@app.route('/api/settings/users', methods=['POST'])
+@login_required
+@role_required('security_engineer')
+def add_user():
+    username  = request.form.get('username', '').strip()
+    nama      = request.form.get('nama', '').strip()
+    email     = request.form.get('email', '').strip()
+    role      = request.form.get('role', 'auditor')
+    password  = request.form.get('password', '')
+    if not all([username, nama, email, password]):
+        return jsonify({'success': False, 'error': 'Semua field wajib diisi.'})
+    if role not in ('security_engineer', 'soc_analyst', 'auditor'):
+        return jsonify({'success': False, 'error': 'Role tidak valid.'})
+    hashed = generate_password_hash(password)
+    try:
+        query('INSERT INTO users (username, password, nama, role, email) VALUES (%s,%s,%s,%s,%s)',
+              (username, hashed, nama, role, email))
+        log_audit('add_user', 'users', None, f'User baru: {username} ({role})')
+        return jsonify({'success': True, 'message': f'User "{username}" berhasil ditambahkan.'})
+    except Exception as e:
+        return jsonify({'success': False, 'error': 'Username atau email sudah digunakan.'})
+
+@app.route('/api/settings/users/<int:user_id>/toggle', methods=['POST'])
+@login_required
+@role_required('security_engineer')
+def toggle_user(user_id):
+    if user_id == session.get('user_id'):
+        return jsonify({'success': False, 'error': 'Tidak bisa menonaktifkan akun sendiri.'})
+    user = query('SELECT is_active FROM users WHERE id=%s', (user_id,), fetchone=True)
+    if not user:
+        return jsonify({'success': False, 'error': 'User tidak ditemukan.'})
+    new_state = 0 if user['is_active'] else 1
+    query('UPDATE users SET is_active=%s WHERE id=%s', (new_state, user_id))
+    log_audit('toggle_user', 'users', str(user_id), f'Status → {"Aktif" if new_state else "Nonaktif"}')
+    return jsonify({'success': True, 'is_active': new_state})
+
 @app.route('/audit')
 @login_required
 def audit():
