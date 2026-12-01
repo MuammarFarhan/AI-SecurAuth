@@ -1,316 +1,227 @@
-{% extends 'base.html' %}
+{% extends "base.html" %}
+
+{% block title %}Reputasi IP & Entitas — AI-SecurAuth{% endblock %}
+{% block page_title %}Reputasi IP{% endblock %}
+
+{% block extra_css %}
+<style>
+  .rep-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 900px) { .rep-grid { grid-template-columns: 1fr; } }
+
+  .entry-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .entry-row:last-child { border-bottom: none; }
+  .entry-main { flex: 1; min-width: 0; }
+  .entry-val  { font-family: 'JetBrains Mono', monospace; font-size: 13.5px; font-weight: 600; color: var(--text-primary); }
+  .entry-why  { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; }
+  .entry-time { font-size: 11px; color: var(--text-faint); margin-top: 2px; }
+
+  .form-add-grid {
+    display: grid;
+    grid-template-columns: 1.3fr 1.6fr 0.8fr 0.8fr auto;
+    gap: 12px;
+    align-items: end;
+  }
+  @media (max-width: 1024px) { .form-add-grid { grid-template-columns: 1fr 1fr; } }
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="container-fluid px-4 py-3">
-
-  <!-- Page Header -->
-  <div class="d-flex align-items-center mb-4">
-    <i class="bi bi-person-badge-fill fs-3 text-danger me-3"></i>
-    <div>
-      <h2 class="mb-0 fw-bold">User &amp; Identity Reputation Management</h2>
-      <small class="text-muted">Kelola daftar Blacklist dan Whitelist untuk IP, subnet, dan ASN</small>
-    </div>
+<div class="doc-header">
+  <div>
+    <div class="doc-eyebrow">Intelijen Kepercayaan</div>
+    <h1 class="doc-title">User, IP &amp; Device Reputation</h1>
+    <p class="doc-subtitle">Pengelolaan Whitelist dan Blacklist berbasis alamat IP, subnet, ASN, maupun User ID</p>
   </div>
+</div>
 
-  <!-- ============================================================
-       Bootstrap Tabs: Blacklist / Whitelist
-  ============================================================ -->
-  <div class="card shadow-sm">
-    <div class="card-header bg-white border-bottom-0 pt-3 pb-0">
-      <ul class="nav nav-tabs card-header-tabs" id="reputationTabs" role="tablist">
-        <!-- Blacklist Tab -->
-        <li class="nav-item" role="presentation">
-          <button
-            class="nav-link active fw-semibold d-flex align-items-center gap-2"
-            id="blacklist-tab"
-            data-bs-toggle="tab"
-            data-bs-target="#blacklistPane"
-            type="button" role="tab"
-            aria-controls="blacklistPane" aria-selected="true">
-            <i class="bi bi-shield-x text-danger"></i>
-            Blacklist
-            <span class="badge bg-danger">BLACKLIST</span>
-            <span class="badge bg-secondary rounded-pill ms-1">{{ blacklist | length }}</span>
-          </button>
-        </li>
-        <!-- Whitelist Tab -->
-        <li class="nav-item" role="presentation">
-          <button
-            class="nav-link fw-semibold d-flex align-items-center gap-2"
-            id="whitelist-tab"
-            data-bs-toggle="tab"
-            data-bs-target="#whitelistPane"
-            type="button" role="tab"
-            aria-controls="whitelistPane" aria-selected="false">
-            <i class="bi bi-shield-check text-success"></i>
-            Whitelist
-            <span class="badge bg-success">WHITELIST</span>
-            <span class="badge bg-secondary rounded-pill ms-1">{{ whitelist | length }}</span>
-          </button>
-        </li>
-      </ul>
+<!-- Penjelasan Fitur -->
+<div class="feature-guide">
+  <div class="feature-guide-head">
+    <div>
+      <div class="feature-guide-title"><i class="bi bi-hdd-network"></i> Tentang Fitur Reputasi IP</div>
+      <p class="feature-guide-desc">
+        Menyediakan daftar izin (Whitelist) dan daftar blokir (Blacklist) yang langsung memengaruhi penilaian skor risiko pada Simulator dan deteksi autentikasi sistem.
+      </p>
     </div>
-
-    <div class="tab-content" id="reputationTabsContent">
-
-      <!-- =====================================================
-           TAB PANE 1: Blacklist
-      ===================================================== -->
-      <div class="tab-pane fade show active" id="blacklistPane" role="tabpanel" aria-labelledby="blacklist-tab">
-        <div class="card-body border-bottom d-flex align-items-center justify-content-between py-3">
-          <div>
-            <i class="bi bi-ban text-danger me-1"></i>
-            <strong>Daftar Entry Blacklist</strong>
-            <span class="text-muted small ms-2">— Akses dari entri berikut akan diblokir secara otomatis.</span>
-          </div>
-          <button class="btn btn-danger btn-sm"
-                  data-bs-toggle="modal" data-bs-target="#addReputationModal"
-                  onclick="setModalType('blacklist')">
-            <i class="bi bi-plus-circle-fill me-1"></i>Tambah Blacklist
-          </button>
-        </div>
-        <div class="p-0">
-          <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-              <thead class="table-light">
-                <tr>
-                  <th class="px-3" width="50">No</th>
-                  <th>Entry</th>
-                  <th>Tipe</th>
-                  <th>Alasan</th>
-                  <th>Ditambahkan</th>
-                  <th class="text-center" width="80">Aksi</th>
-                </tr>
-              </thead>
-              <tbody>
-                {% for item in blacklist %}
-                <tr id="bl-row-{{ item.id }}">
-                  <td class="px-3 text-muted">{{ loop.index }}</td>
-                  <td>
-                    <code class="text-danger">{{ item.entry_value }}</code>
-                  </td>
-                  <td>
-                    {% if item.entry_type == 'ip' %}
-                      <span class="badge bg-danger"><i class="bi bi-hdd-network me-1"></i>IP</span>
-                    {% elif item.entry_type == 'subnet' %}
-                      <span class="badge bg-warning text-dark"><i class="bi bi-diagram-2 me-1"></i>Subnet</span>
-                    {% elif item.entry_type == 'asn' %}
-                      <span class="badge bg-secondary"><i class="bi bi-router me-1"></i>ASN</span>
-                    {% else %}
-                      <span class="badge bg-secondary">{{ item.entry_type }}</span>
-                    {% endif %}
-                  </td>
-                  <td class="text-muted small">{{ item.reason or '—' }}</td>
-                  <td class="text-muted small">{{ item.created_at }}</td>
-                  <td class="text-center">
-                    <button class="btn btn-sm btn-outline-danger delete-reputation-btn"
-                            data-item-id="{{ item.id }}"
-                            data-row-prefix="bl"
-                            title="Hapus dari Blacklist">
-                      <i class="bi bi-trash3"></i>
-                    </button>
-                  </td>
-                </tr>
-                {% else %}
-                <tr id="bl-empty">
-                  <td colspan="6" class="text-center text-muted py-5">
-                    <i class="bi bi-shield-check fs-3 text-success d-block mb-2"></i>
-                    Blacklist kosong. Tidak ada entry yang diblokir saat ini.
-                  </td>
-                </tr>
-                {% endfor %}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div><!-- /blacklistPane -->
-
-      <!-- =====================================================
-           TAB PANE 2: Whitelist
-      ===================================================== -->
-      <div class="tab-pane fade" id="whitelistPane" role="tabpanel" aria-labelledby="whitelist-tab">
-        <div class="card-body border-bottom d-flex align-items-center justify-content-between py-3">
-          <div>
-            <i class="bi bi-shield-check text-success me-1"></i>
-            <strong>Daftar Entry Whitelist</strong>
-            <span class="text-muted small ms-2">— Entry berikut selalu diizinkan tanpa pemeriksaan tambahan.</span>
-          </div>
-          <button class="btn btn-success btn-sm"
-                  data-bs-toggle="modal" data-bs-target="#addReputationModal"
-                  onclick="setModalType('whitelist')">
-            <i class="bi bi-plus-circle-fill me-1"></i>Tambah Whitelist
-          </button>
-        </div>
-        <div class="p-0">
-          <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-              <thead class="table-light">
-                <tr>
-                  <th class="px-3" width="50">No</th>
-                  <th>Entry</th>
-                  <th>Tipe</th>
-                  <th>Alasan</th>
-                  <th>Ditambahkan</th>
-                  <th class="text-center" width="80">Aksi</th>
-                </tr>
-              </thead>
-              <tbody>
-                {% for item in whitelist %}
-                <tr id="wl-row-{{ item.id }}">
-                  <td class="px-3 text-muted">{{ loop.index }}</td>
-                  <td>
-                    <code class="text-success">{{ item.entry_value }}</code>
-                  </td>
-                  <td>
-                    {% if item.entry_type == 'ip' %}
-                      <span class="badge bg-success"><i class="bi bi-hdd-network me-1"></i>IP</span>
-                    {% elif item.entry_type == 'subnet' %}
-                      <span class="badge bg-info text-dark"><i class="bi bi-diagram-2 me-1"></i>Subnet</span>
-                    {% elif item.entry_type == 'asn' %}
-                      <span class="badge bg-secondary"><i class="bi bi-router me-1"></i>ASN</span>
-                    {% else %}
-                      <span class="badge bg-secondary">{{ item.entry_type }}</span>
-                    {% endif %}
-                  </td>
-                  <td class="text-muted small">{{ item.reason or '—' }}</td>
-                  <td class="text-muted small">{{ item.created_at }}</td>
-                  <td class="text-center">
-                    <button class="btn btn-sm btn-outline-danger delete-reputation-btn"
-                            data-item-id="{{ item.id }}"
-                            data-row-prefix="wl"
-                            title="Hapus dari Whitelist">
-                      <i class="bi bi-trash3"></i>
-                    </button>
-                  </td>
-                </tr>
-                {% else %}
-                <tr id="wl-empty">
-                  <td colspan="6" class="text-center text-muted py-5">
-                    <i class="bi bi-clipboard-x fs-3 d-block mb-2"></i>
-                    Whitelist kosong. Tambahkan IP/subnet/ASN terpercaya.
-                  </td>
-                </tr>
-                {% endfor %}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div><!-- /whitelistPane -->
-
-    </div><!-- /tab-content -->
-  </div><!-- /card -->
-
-</div><!-- /container-fluid -->
-
-<!-- ============================================================
-     SHARED MODAL: Tambah Blacklist / Whitelist
-============================================================ -->
-<div class="modal fade" id="addReputationModal" tabindex="-1" aria-labelledby="addReputationModalLabel" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content">
-
-      <div class="modal-header" id="reputationModalHeader">
-        <!-- Dinamis via JS -->
-        <h5 class="modal-title" id="addReputationModalLabel">Tambah Entry</h5>
-        <button type="button" class="btn-close" id="reputationModalClose" data-bs-dismiss="modal" aria-label="Tutup"></button>
-      </div>
-
-      <form method="POST" action="/api/reputation">
-        <div class="modal-body">
-          <!-- Hidden: type (blacklist/whitelist) -->
-          <input type="hidden" name="type" id="reputationType" value="blacklist">
-
-          <div class="mb-3">
-            <label class="form-label fw-semibold" for="entryValue">
-              <i class="bi bi-hdd-network me-1"></i>Nilai Entry
-              <span class="text-muted small">(IP, subnet CIDR, atau nomor ASN)</span>
-            </label>
-            <input type="text" class="form-control" id="entryValue" name="entry_value"
-                   placeholder="cth: 192.168.1.0/24 atau AS15169"
-                   required>
-          </div>
-
-          <div class="mb-3">
-            <label class="form-label fw-semibold" for="entryType">Tipe Entry</label>
-            <select class="form-select" id="entryType" name="entry_type" required>
-              <option value="" disabled selected>— Pilih Tipe —</option>
-              <option value="ip">IP Address</option>
-              <option value="subnet">Subnet (CIDR)</option>
-              <option value="asn">ASN</option>
-            </select>
-          </div>
-
-          <div class="mb-3">
-            <label class="form-label fw-semibold" for="entryReason">Alasan</label>
-            <input type="text" class="form-control" id="entryReason" name="reason"
-                   placeholder="cth: TOR exit node, Brute force detected"
-                   maxlength="255">
-          </div>
-
-          <!-- Info box dinamis -->
-          <div id="reputationInfo" class="alert alert-danger small mb-0">
-            <i class="bi bi-info-circle me-1"></i>
-            Entry akan ditambahkan ke <strong>Blacklist</strong> dan langsung aktif.
-          </div>
-        </div>
-
-        <div class="modal-footer">
-          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
-            <i class="bi bi-x-lg me-1"></i>Batal
-          </button>
-          <button type="submit" class="btn" id="reputationSubmitBtn">
-            <i class="bi bi-plus-circle-fill me-1"></i>Tambah
-          </button>
-        </div>
-      </form>
-
+    <button type="button" class="feature-guide-toggle" onclick="toggleGuide(this)">
+      <i class="bi bi-info-circle"></i> Detail Cara Kerja
+    </button>
+  </div>
+  <div class="feature-guide-details">
+    <div class="guide-point">
+      <strong>1. Whitelist (-25% Skor Risiko)</strong>
+      <span>Alamat IP kantor, VPN resmi, atau ASN tepercaya mendapatkan pengurangan skor risiko untuk menghindari alarm palsu.</span>
+    </div>
+    <div class="guide-point">
+      <strong>2. Blacklist (+40% Skor Risiko)</strong>
+      <span>IP penyerang, Tor exit node, atau ASN berbahaya otomatis menaikkan skor risiko secara signifikan agar segera diblokir.</span>
     </div>
   </div>
 </div>
 
-<!-- ============================================================
-     Scripts
-============================================================ -->
+{% if current_user.role in ['security_engineer', 'soc_analyst'] %}
+<div class="scard mb-4">
+  <div class="scard-head">
+    <div>
+      <h6 class="scard-title">Tambah Entri Reputasi Baru</h6>
+      <p class="scard-sub">Entri baru akan langsung aktif digunakan dalam kalkulasi risiko login</p>
+    </div>
+  </div>
+  <div class="scard-body">
+    <form id="addRepForm" class="form-add-grid">
+      <div>
+        <label class="slabel" for="repVal">Nilai (IP / Subnet / ASN / User)</label>
+        <input class="sinput mono" id="repVal" type="text" name="entry_value" placeholder="cth: 185.220.101.5 atau AS62748" required>
+      </div>
+      <div>
+        <label class="slabel" for="repReason">Alasan / Catatan</label>
+        <input class="sinput" id="repReason" type="text" name="reason" placeholder="Keterangan singkat entri ini">
+      </div>
+      <div>
+        <label class="slabel" for="repType">Daftar</label>
+        <select class="sinput" id="repType" name="type" required>
+          <option value="blacklist">Blacklist</option>
+          <option value="whitelist">Whitelist</option>
+        </select>
+      </div>
+      <div>
+        <label class="slabel" for="repEntryType">Kategori</label>
+        <select class="sinput" id="repEntryType" name="entry_type" required>
+          <option value="ip">IP Address</option>
+          <option value="asn">ASN</option>
+          <option value="subnet">Subnet CIDR</option>
+          <option value="user_id">User ID</option>
+        </select>
+      </div>
+      <div>
+        <button type="submit" class="btn-accent" style="height:38px;"><i class="bi bi-plus-lg"></i> Tambah</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+<div class="rep-grid">
+  <!-- Whitelist -->
+  <div class="scard">
+    <div class="scard-head">
+      <div>
+        <h6 class="scard-title">Whitelist (Terpercaya)</h6>
+        <p class="scard-sub">Entitas yang mendapatkan keringanan penilaian risiko</p>
+      </div>
+      <span class="sbadge sbadge-ok tabular">{{ whitelist | length }} entri</span>
+    </div>
+    <div>
+      {% if whitelist %}
+        {% for item in whitelist %}
+        <div class="entry-row">
+          <span class="sbadge sbadge-info">{{ item.entry_type | upper }}</span>
+          <div class="entry-main">
+            <div class="entry-val">{{ item.entry_value }}</div>
+            {% if item.reason %}<div class="entry-why">{{ item.reason }}</div>{% endif %}
+            <div class="entry-time mono">{{ item.created_at }}</div>
+          </div>
+          {% if current_user.role == 'security_engineer' %}
+          <button type="button" class="btn-danger-ghost" onclick="deleteRep({{ item.id }}, this)" title="Hapus">
+            <i class="bi bi-trash3"></i>
+          </button>
+          {% endif %}
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="text-center py-5" style="color:var(--text-faint);">Daftar Whitelist masih kosong.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Blacklist -->
+  <div class="scard">
+    <div class="scard-head">
+      <div>
+        <h6 class="scard-title">Blacklist (Berisiko / Penyerang)</h6>
+        <p class="scard-sub">Entitas yang mendapatkan penalti skor risiko tinggi</p>
+      </div>
+      <span class="sbadge sbadge-danger tabular">{{ blacklist | length }} entri</span>
+    </div>
+    <div>
+      {% if blacklist %}
+        {% for item in blacklist %}
+        <div class="entry-row">
+          <span class="sbadge sbadge-danger">{{ item.entry_type | upper }}</span>
+          <div class="entry-main">
+            <div class="entry-val">{{ item.entry_value }}</div>
+            {% if item.reason %}<div class="entry-why">{{ item.reason }}</div>{% endif %}
+            <div class="entry-time mono">{{ item.created_at }}</div>
+          </div>
+          {% if current_user.role == 'security_engineer' %}
+          <button type="button" class="btn-danger-ghost" onclick="deleteRep({{ item.id }}, this)" title="Hapus">
+            <i class="bi bi-trash3"></i>
+          </button>
+          {% endif %}
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="text-center py-5" style="color:var(--text-faint);">Daftar Blacklist masih kosong.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
 <script>
-// ---- Set modal type (blacklist / whitelist) ----
-function setModalType(type) {
-  const isBlacklist = type === 'blacklist';
-  document.getElementById('reputationType').value = type;
-
-  const header = document.getElementById('reputationModalHeader');
-  header.className = 'modal-header ' + (isBlacklist ? 'bg-danger text-white' : 'bg-success text-white');
-
-  document.getElementById('addReputationModalLabel').textContent =
-    (isBlacklist ? '🚫 Tambah Entry Blacklist' : '✅ Tambah Entry Whitelist');
-
-  document.getElementById('reputationModalClose').className =
-    'btn-close ' + (isBlacklist ? 'btn-close-white' : 'btn-close-white');
-
-  const info = document.getElementById('reputationInfo');
-  info.className = 'alert small mb-0 ' + (isBlacklist ? 'alert-danger' : 'alert-success');
-  info.innerHTML = `<i class="bi bi-info-circle me-1"></i>Entry akan ditambahkan ke <strong>${isBlacklist ? 'Blacklist' : 'Whitelist'}</strong> dan langsung aktif.`;
-
-  const btn = document.getElementById('reputationSubmitBtn');
-  btn.className = 'btn ' + (isBlacklist ? 'btn-danger' : 'btn-success');
-  btn.innerHTML = `<i class="bi bi-plus-circle-fill me-1"></i>Tambah ${isBlacklist ? 'Blacklist' : 'Whitelist'}`;
+const addRepForm = document.getElementById('addRepForm');
+if (addRepForm) {
+  addRepForm.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    try {
+      const res = await fetch('/api/reputation', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          entry_value: document.getElementById('repVal').value.trim(),
+          reason:      document.getElementById('repReason').value.trim(),
+          type:        document.getElementById('repType').value,
+          entry_type:  document.getElementById('repEntryType').value,
+        })
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        window.showToast(data.message, 'success');
+        setTimeout(() => location.reload(), 650);
+      } else {
+        window.showToast(data.error || 'Gagal menambah entri.', 'error');
+      }
+    } catch {
+      window.showToast('Gagal terhubung ke server.', 'error');
+    }
+  });
 }
 
-// ---- Delete reputation entry ----
-document.querySelectorAll('.delete-reputation-btn').forEach(btn => {
-  btn.addEventListener('click', function () {
-    const id     = this.dataset.itemId;
-    const prefix = this.dataset.rowPrefix;
-    if (!confirm('Hapus entry ini dari daftar?')) return;
-    fetch(`/api/reputation/${id}`, { method: 'DELETE' })
-      .then(r => {
-        if (r.ok) {
-          const row = document.getElementById(`${prefix}-row-${id}`);
-          if (row) row.remove();
-        } else {
-          alert('Gagal menghapus entry.');
-        }
-      })
-      .catch(() => alert('Error jaringan.'));
-  });
-});
+async function deleteRep(id, btn) {
+  if (!confirm('Hapus entri reputasi ini?')) return;
+  try {
+    const res = await fetch('/api/reputation/' + id, { method: 'DELETE' });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      btn.closest('.entry-row').remove();
+      window.showToast(data.message, 'success');
+    } else {
+      window.showToast(data.error || 'Gagal menghapus.', 'error');
+    }
+  } catch {
+    window.showToast('Gagal terhubung ke server.', 'error');
+  }
+}
 </script>
 {% endblock %}

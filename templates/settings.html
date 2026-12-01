@@ -1,211 +1,348 @@
-{% extends 'base.html' %}
-{% block title %}Pengaturan Sistem{% endblock %}
+{% extends "base.html" %}
+
+{% block title %}Manajemen User — AI-SecurAuth{% endblock %}
+{% block page_title %}Manajemen User{% endblock %}
+
+{% block extra_css %}
+<style>
+  .u-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--text-primary);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-transform: uppercase;
+    margin-right: 10px;
+    flex-shrink: 0;
+  }
+  .modal-form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .modal-form-grid .full { grid-column: 1 / -1; }
+  @media (max-width: 576px) { .modal-form-grid { grid-template-columns: 1fr; } }
+</style>
+{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="doc-header">
   <div>
-    <h4 class="fw-bold mb-0"><i class="bi bi-gear me-2 text-primary"></i>Pengaturan Sistem</h4>
-    <small class="text-muted">Manajemen akun pengguna & Role-Based Access Control (RBAC)</small>
+    <div class="doc-eyebrow">Administrasi Sistem</div>
+    <h1 class="doc-title">Pengaturan &amp; Manajemen User</h1>
+    <p class="doc-subtitle">Pengelolaan akun operator beserta kontrol hak akses Role-Based Access Control (RBAC)</p>
   </div>
-  <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalTambahUser">
-    <i class="bi bi-person-plus me-1"></i> Tambah Pengguna
-  </button>
-</div>
-
-<div class="alert alert-info d-flex align-items-center shadow-sm border-0 mb-4">
-  <i class="bi bi-shield-lock-fill fs-4 me-3 text-primary"></i>
-  <div>
-    <strong>Halaman Terbatas — Security Engineer Only</strong><br>
-    <small>Halaman ini hanya dapat diakses oleh pengguna dengan peran <strong>Security Engineer</strong>. Setiap perubahan konfigurasi akan tercatat di Audit Trail.</small>
+  <div class="doc-actions">
+    <button type="button" class="btn-accent" data-bs-toggle="modal" data-bs-target="#modalTambahUser">
+      <i class="bi bi-person-plus"></i> Tambah User
+    </button>
   </div>
 </div>
 
-<div class="row g-4">
-  <!-- Daftar User -->
-  <div class="col-12">
-    <div class="card border-0 shadow-sm">
-      <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
-        <span class="fw-semibold"><i class="bi bi-people me-1 text-primary"></i> Daftar Pengguna Sistem</span>
-        <span class="badge bg-secondary">{{ users_list|length }} User</span>
-      </div>
-      <div class="card-body p-0">
-        <div class="table-responsive">
-          <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
-              <tr>
-                <th>ID</th>
-                <th>Username</th>
-                <th>Nama Lengkap</th>
-                <th>Peran (Role)</th>
-                <th>Email</th>
-                <th>Status</th>
-                <th>Last Login</th>
-                <th>Aksi</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for u in users_list %}
-              <tr>
-                <td class="text-muted small">#{{ u.id }}</td>
-                <td>
-                  <div class="d-flex align-items-center gap-2">
-                    <div class="rounded-circle bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center fw-bold" style="width:34px;height:34px;font-size:0.85rem">
-                      {{ u.nama[0]|upper if u.nama else '?' }}
-                    </div>
-                    <code class="small">{{ u.username }}</code>
-                  </div>
-                </td>
-                <td class="fw-semibold">{{ u.nama }}</td>
-                <td>
-                  {% if u.role == 'security_engineer' %}
-                    <span class="badge bg-primary"><i class="bi bi-shield-fill-check me-1"></i>Security Engineer</span>
-                  {% elif u.role == 'soc_analyst' %}
-                    <span class="badge bg-success"><i class="bi bi-eye me-1"></i>SOC Analyst</span>
-                  {% else %}
-                    <span class="badge bg-secondary"><i class="bi bi-clipboard me-1"></i>Auditor</span>
-                  {% endif %}
-                </td>
-                <td class="small text-muted">{{ u.email or '-' }}</td>
-                <td>
-                  {% if u.is_active %}
-                    <span class="badge bg-success bg-opacity-10 text-success border border-success">● Aktif</span>
-                  {% else %}
-                    <span class="badge bg-danger bg-opacity-10 text-danger border border-danger">● Nonaktif</span>
-                  {% endif %}
-                </td>
-                <td class="small text-muted">
-                  {{ u.last_login.strftime('%d/%m/%Y %H:%M') if u.last_login else 'Belum pernah' }}
-                </td>
-                <td>
-                  <div class="btn-group btn-group-sm">
-                    <button class="btn btn-outline-secondary" title="Edit" disabled><i class="bi bi-pencil"></i></button>
-                    {% if u.id != session.get('user_id') %}
-                    <button class="btn btn-outline-danger" title="Nonaktifkan" disabled><i class="bi bi-person-x"></i></button>
-                    {% endif %}
-                  </div>
-                </td>
-              </tr>
+<!-- Penjelasan Fitur -->
+<div class="feature-guide">
+  <div class="feature-guide-head">
+    <div>
+      <div class="feature-guide-title"><i class="bi bi-people"></i> Tentang Fitur Manajemen User &amp; RBAC</div>
+      <p class="feature-guide-desc">
+        Mengatur siapa saja yang berhak masuk ke AI-SecurAuth serta membatasi wewenang masing-masing peran (Role-Based Access Control) demi prinsip <em>least privilege</em>.
+      </p>
+    </div>
+    <button type="button" class="feature-guide-toggle" onclick="toggleGuide(this)">
+      <i class="bi bi-info-circle"></i> Detail Hak Akses
+    </button>
+  </div>
+  <div class="feature-guide-details">
+    <div class="guide-point">
+      <strong>1. Security Engineer</strong>
+      <span>Akses penuh: dapat mengubah model ML aktif, ambang batas kebijakan, reputasi IP, serta menambah atau menonaktifkan akun user.</span>
+    </div>
+    <div class="guide-point">
+      <strong>2. SOC Analyst</strong>
+      <span>Fokus operasional: memantau dashboard &amp; live monitor, menjalankan simulator, menginvestigasi insiden, dan menambah entri reputasi IP.</span>
+    </div>
+    <div class="guide-point">
+      <strong>3. Auditor</strong>
+      <span>Akses baca &amp; pengawasan: dapat memeriksa dashboard, daftar insiden, metrik model, serta Audit Trail tanpa mengubah konfigurasi sistem.</span>
+    </div>
+  </div>
+</div>
+
+<!-- Segmented Tabs -->
+<div class="seg-tabs">
+  <a href="{{ url_for('settings') }}" class="seg-tab active">Daftar User</a>
+  <a href="{{ url_for('audit') }}" class="seg-tab">Audit Trail</a>
+</div>
+
+<!-- Users Table -->
+<div class="scard">
+  <div class="scard-head">
+    <div>
+      <h6 class="scard-title">Akun Pengguna Terdaftar</h6>
+      <p class="scard-sub">Kelola profil akun, ubah peran RBAC, atau aktifkan/nonaktifkan akses pengguna</p>
+    </div>
+    <span class="sbadge sbadge-neutral tabular">{{ users_list | length }} akun</span>
+  </div>
+  <div style="overflow-x:auto;">
+    <table class="stable">
+      <thead>
+        <tr>
+          <th>Username</th>
+          <th>Nama Lengkap</th>
+          <th>Peran (Role)</th>
+          <th>Email</th>
+          <th>Status</th>
+          <th>Dibuat</th>
+          <th style="text-align:right;">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users_list %}
+        <tr>
+          <td>
+            <div class="d-flex align-items-center">
+              <div class="u-avatar">{{ u.username[0] }}</div>
+              <span style="font-weight:600;color:var(--text-primary);">{{ u.username }}</span>
+            </div>
+          </td>
+          <td>{{ u.nama or '—' }}</td>
+          <td>
+            {% if u.role == 'security_engineer' %}
+              <span class="sbadge sbadge-info">Security Engineer</span>
+            {% elif u.role == 'soc_analyst' %}
+              <span class="sbadge sbadge-warn">SOC Analyst</span>
+            {% else %}
+              <span class="sbadge sbadge-neutral">Auditor</span>
+            {% endif %}
+          </td>
+          <td style="color:var(--text-muted);font-size:12.5px;">{{ u.email or '—' }}</td>
+          <td>
+            {% if u.is_active %}
+              <span class="sbadge sbadge-ok">Aktif</span>
+            {% else %}
+              <span class="sbadge sbadge-neutral">Nonaktif</span>
+            {% endif %}
+          </td>
+          <td class="mono tabular" style="font-size:12px;color:var(--text-faint);white-space:nowrap;">{{ u.created_at }}</td>
+          <td style="text-align:right;">
+            <div class="d-inline-flex gap-2 align-items-center">
+              <button type="button" class="btn-ghost" style="height:30px;padding:0 10px;font-size:12px;"
+                      onclick='openEditModal({{ u | tojson }})'>
+                Edit
+              </button>
+              {% if u.id != current_user.id %}
+                <button type="button"
+                        class="{% if u.is_active %}btn-danger-ghost{% else %}btn-ghost{% endif %}"
+                        style="height:30px;padding:0 10px;font-size:12px;"
+                        onclick="toggleUser({{ u.id }}, '{{ u.username }}', {{ u.is_active }})">
+                  {% if u.is_active %}Nonaktifkan{% else %}Aktifkan{% endif %}
+                </button>
               {% else %}
-              <tr>
-                <td colspan="8" class="text-center py-4 text-muted">Belum ada data pengguna.</td>
-              </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
+                <span class="sbadge sbadge-neutral">Sesi Aktif</span>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7" class="text-center py-5" style="color:var(--text-faint);">Belum ada user terdaftar.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
   </div>
+</div>
 
-  <!-- Info RBAC -->
-  <div class="col-md-6">
-    <div class="card border-0 shadow-sm h-100">
-      <div class="card-header bg-white border-bottom py-3">
-        <span class="fw-semibold"><i class="bi bi-diagram-3 me-1 text-warning"></i> Matriks Hak Akses (RBAC)</span>
+<!-- MODAL: Tambah User -->
+<div class="modal fade" id="modalTambahUser" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Tambah User Baru</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
       </div>
-      <div class="card-body">
-        <table class="table table-sm table-bordered text-center align-middle" style="font-size:0.85rem">
-          <thead class="table-dark">
-            <tr>
-              <th class="text-start">Menu / Fitur</th>
-              <th><span class="badge bg-primary">Security Eng.</span></th>
-              <th><span class="badge bg-success">SOC Analyst</span></th>
-              <th><span class="badge bg-secondary">Auditor</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr><td class="text-start">Dashboard</td><td>✅</td><td>✅</td><td>✅</td></tr>
-            <tr><td class="text-start">Live Monitor</td><td>✅</td><td>✅</td><td>✅ (R/O)</td></tr>
-            <tr><td class="text-start">AI Simulator</td><td>✅</td><td>✅</td><td>❌</td></tr>
-            <tr><td class="text-start">Incident Investigation</td><td>✅</td><td>✅</td><td>✅ (R/O)</td></tr>
-            <tr><td class="text-start">Model Management</td><td>✅</td><td>✅ (R/O)</td><td>✅ (R/O)</td></tr>
-            <tr><td class="text-start">Policy Engine</td><td>✅</td><td>❌</td><td>❌</td></tr>
-            <tr><td class="text-start">IP Reputation</td><td>✅</td><td>✅ (Tambah)</td><td>❌</td></tr>
-            <tr><td class="text-start">Pengaturan & Audit</td><td>✅</td><td>✅ (Audit)</td><td>✅ (Audit)</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-
-  <!-- Info Sistem -->
-  <div class="col-md-6">
-    <div class="card border-0 shadow-sm h-100">
-      <div class="card-header bg-white border-bottom py-3">
-        <span class="fw-semibold"><i class="bi bi-info-circle me-1 text-info"></i> Informasi Sistem</span>
-      </div>
-      <div class="card-body">
-        <table class="table table-sm mb-0">
-          <tr><td class="text-muted" style="width:40%">Nama Sistem</td><td class="fw-semibold">AI-SecurAuth</td></tr>
-          <tr><td class="text-muted">Versi</td><td><span class="badge bg-primary">v1.0.0 (PjBL 2026)</span></td></tr>
-          <tr><td class="text-muted">Framework</td><td>Python Flask 3.0</td></tr>
-          <tr><td class="text-muted">Database</td><td>MySQL (via phpMyAdmin)</td></tr>
-          <tr><td class="text-muted">Model Aktif</td><td><span class="badge bg-warning text-dark">XGBoost Classifier</span></td></tr>
-          <tr><td class="text-muted">Mata Kuliah</td><td>AI for Security (PjBL)</td></tr>
-          <tr><td class="text-muted">Dataset</td><td>RBA Dataset (SSO Norway)</td></tr>
-        </table>
-        <hr class="my-3">
-        <div class="d-grid gap-2">
-          <a href="/audit" class="btn btn-outline-secondary btn-sm">
-            <i class="bi bi-journal-text me-1"></i> Lihat Audit Trail
-          </a>
-          <a href="/policy" class="btn btn-outline-warning btn-sm">
-            <i class="bi bi-sliders me-1"></i> Konfigurasi Policy
-          </a>
+      <form id="formTambahUser">
+        <div class="modal-body">
+          <div class="modal-form-grid">
+            <div>
+              <label class="slabel">Username</label>
+              <input class="sinput" type="text" name="username" placeholder="username" required>
+            </div>
+            <div>
+              <label class="slabel">Nama Lengkap</label>
+              <input class="sinput" type="text" name="nama" placeholder="Nama Lengkap" required>
+            </div>
+            <div class="full">
+              <label class="slabel">Email</label>
+              <input class="sinput" type="email" name="email" placeholder="email@securauth.local">
+            </div>
+            <div>
+              <label class="slabel">Role</label>
+              <select class="sinput" name="role" required>
+                <option value="soc_analyst">SOC Analyst</option>
+                <option value="security_engineer">Security Engineer</option>
+                <option value="auditor">Auditor</option>
+              </select>
+            </div>
+            <div>
+              <label class="slabel">Password</label>
+              <input class="sinput" type="password" name="password" placeholder="Minimal 6 karakter" required>
+            </div>
+            <div class="full">
+              <label class="slabel">Konfirmasi Password</label>
+              <input class="sinput" type="password" name="password_confirm" placeholder="Ulangi password" required>
+            </div>
+          </div>
         </div>
-      </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-ghost" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn-accent">Simpan User</button>
+        </div>
+      </form>
     </div>
   </div>
 </div>
 
-<!-- Modal Tambah User -->
-<div class="modal fade" id="modalTambahUser" tabindex="-1">
-  <div class="modal-dialog">
-    <div class="modal-content border-0 shadow">
-      <div class="modal-header bg-primary text-white">
-        <h5 class="modal-title"><i class="bi bi-person-plus me-1"></i> Tambah Pengguna Baru</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+<!-- MODAL: Edit User -->
+<div class="modal fade" id="modalEditUser" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Edit Data User</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
       </div>
-      <div class="modal-body">
-        <form id="formTambahUser">
-          <div class="mb-3">
-            <label class="form-label small fw-semibold">Username</label>
-            <input type="text" class="form-control" name="username" placeholder="Contoh: analyst2" required>
+      <form id="formEditUser">
+        <input type="hidden" id="editUserId">
+        <div class="modal-body">
+          <div class="modal-form-grid">
+            <div>
+              <label class="slabel">Username</label>
+              <input class="sinput" type="text" name="username" id="editUsername" required>
+            </div>
+            <div>
+              <label class="slabel">Nama Lengkap</label>
+              <input class="sinput" type="text" name="nama" id="editNama" required>
+            </div>
+            <div class="full">
+              <label class="slabel">Email</label>
+              <input class="sinput" type="email" name="email" id="editEmail">
+            </div>
+            <div class="full">
+              <label class="slabel">Role</label>
+              <select class="sinput" name="role" id="editRole" required>
+                <option value="security_engineer">Security Engineer</option>
+                <option value="soc_analyst">SOC Analyst</option>
+                <option value="auditor">Auditor</option>
+              </select>
+            </div>
+            <div class="full" style="background:var(--bg-app);border:1px solid var(--border-subtle);border-radius:var(--radius-sm);padding:12px;">
+              <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:8px;">Kosongkan password jika tidak ingin mengubah kata sandi.</div>
+              <div class="modal-form-grid">
+                <div>
+                  <label class="slabel">Password Baru</label>
+                  <input class="sinput" type="password" name="password" placeholder="Opsional">
+                </div>
+                <div>
+                  <label class="slabel">Konfirmasi Password</label>
+                  <input class="sinput" type="password" name="password_confirm" placeholder="Opsional">
+                </div>
+              </div>
+            </div>
           </div>
-          <div class="mb-3">
-            <label class="form-label small fw-semibold">Nama Lengkap</label>
-            <input type="text" class="form-control" name="nama" placeholder="Nama lengkap pengguna" required>
-          </div>
-          <div class="mb-3">
-            <label class="form-label small fw-semibold">Email</label>
-            <input type="email" class="form-control" name="email" placeholder="email@securauth.local">
-          </div>
-          <div class="mb-3">
-            <label class="form-label small fw-semibold">Peran (Role)</label>
-            <select class="form-select" name="role">
-              <option value="soc_analyst">SOC Analyst</option>
-              <option value="security_engineer">Security Engineer</option>
-              <option value="auditor">Auditor</option>
-            </select>
-          </div>
-          <div class="mb-3">
-            <label class="form-label small fw-semibold">Password</label>
-            <input type="password" class="form-control" name="password" placeholder="Min. 8 karakter" required>
-          </div>
-        </form>
-        <div class="alert alert-warning small mb-0">
-          <i class="bi bi-exclamation-triangle me-1"></i>
-          Fitur simpan pengguna baru akan tersedia di versi berikutnya.
         </div>
-      </div>
-      <div class="modal-footer bg-light">
-        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
-        <button type="button" class="btn btn-primary btn-sm" disabled>
-          <i class="bi bi-save me-1"></i> Simpan (Coming Soon)
-        </button>
-      </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-ghost" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn-accent">Simpan Perubahan</button>
+        </div>
+      </form>
     </div>
   </div>
 </div>
 {% endblock %}
 
+{% block extra_js %}
+<script>
+  function openEditModal(user) {
+    document.getElementById('editUserId').value   = user.id;
+    document.getElementById('editUsername').value = user.username || '';
+    document.getElementById('editNama').value     = user.nama || '';
+    document.getElementById('editEmail').value    = user.email || '';
+    document.getElementById('editRole').value     = user.role || 'auditor';
+    new bootstrap.Modal(document.getElementById('modalEditUser')).show();
+  }
+
+  document.getElementById('formTambahUser').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const fd = new FormData(this);
+    if (fd.get('password') !== fd.get('password_confirm')) {
+      window.showToast('Password dan konfirmasi tidak cocok.', 'error');
+      return;
+    }
+    try {
+      const res = await fetch('/api/settings/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(Object.fromEntries(fd.entries()))
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        window.showToast(data.message, 'success');
+        setTimeout(() => location.reload(), 650);
+      } else {
+        window.showToast(data.error || 'Gagal menambahkan user.', 'error');
+      }
+    } catch {
+      window.showToast('Gagal terhubung ke server.', 'error');
+    }
+  });
+
+  document.getElementById('formEditUser').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const userId = document.getElementById('editUserId').value;
+    const fd = new FormData(this);
+    const pw = fd.get('password');
+    if (pw && pw !== fd.get('password_confirm')) {
+      window.showToast('Password baru dan konfirmasi tidak cocok.', 'error');
+      return;
+    }
+    try {
+      const res = await fetch('/api/settings/users/' + userId, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(Object.fromEntries(fd.entries()))
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        window.showToast(data.message, 'success');
+        setTimeout(() => location.reload(), 650);
+      } else {
+        window.showToast(data.error || 'Gagal memperbarui user.', 'error');
+      }
+    } catch {
+      window.showToast('Gagal terhubung ke server.', 'error');
+    }
+  });
+
+  async function toggleUser(userId, username, currentlyActive) {
+    const label = currentlyActive ? 'Nonaktifkan' : 'Aktifkan';
+    if (!confirm(`${label} user "${username}"?`)) return;
+    try {
+      const res = await fetch(`/api/settings/users/${userId}/toggle`, { method: 'POST' });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        window.showToast(data.message || 'Status user diperbarui.', 'success');
+        setTimeout(() => location.reload(), 600);
+      } else {
+        window.showToast(data.error || 'Gagal memperbarui status.', 'error');
+      }
+    } catch {
+      window.showToast('Gagal terhubung ke server.', 'error');
+    }
+  }
+</script>
+{% endblock %}

@@ -3,456 +3,302 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Login — AI-SecurAuth</title>
+  <title>Masuk — AI-SecurAuth</title>
 
-  <!-- Bootstrap 5.3 -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
-  <!-- Bootstrap Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
 
   <style>
-    :root {
-      --accent-yellow: #f59e0b;
-      --safe-green:    #10b981;
-      --danger-red:    #ef4444;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    *, *::before, *::after { box-sizing: border-box; }
 
     body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f8fafc;
+      color: #334155;
+      margin: 0;
       min-height: 100vh;
-      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #1d4ed8 100%);
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      -webkit-font-smoothing: antialiased;
+    }
+    @media (max-width: 900px) {
+      body { grid-template-columns: 1fr; }
+      .auth-info-panel { display: none; }
+    }
+
+    /* Left Panel: Product Context & Security Overview */
+    .auth-info-panel {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 48px 56px;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      font-family: 'Segoe UI', system-ui, sans-serif;
-      position: relative;
-      overflow: hidden;
+      justify-content: space-between;
     }
-
-    /* Decorative background grid dots */
-    body::before {
-      content: '';
-      position: fixed;
-      inset: 0;
-      background-image: radial-gradient(rgba(255,255,255,0.04) 1px, transparent 1px);
-      background-size: 32px 32px;
-      pointer-events: none;
-    }
-
-    /* Glow blobs */
-    .bg-blob {
-      position: fixed;
-      border-radius: 50%;
-      filter: blur(80px);
-      opacity: 0.18;
-      pointer-events: none;
-    }
-    .bg-blob-1 {
-      width: 400px; height: 400px;
-      background: #3b82f6;
-      top: -100px; left: -100px;
-    }
-    .bg-blob-2 {
-      width: 350px; height: 350px;
-      background: var(--accent-yellow);
-      bottom: -100px; right: -80px;
-    }
-
-    /* ── Login card ── */
-    .login-card {
-      width: 400px;
-      background: rgba(255,255,255,0.97);
-      border-radius: 20px;
-      box-shadow: 0 25px 60px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,255,255,0.08);
-      overflow: hidden;
-      position: relative;
-      z-index: 10;
-    }
-
-    /* Card header / hero */
-    .card-hero {
-      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
-      padding: 36px 32px 28px;
-      text-align: center;
-      position: relative;
-    }
-
-    .card-hero::after {
-      content: '';
-      position: absolute;
-      bottom: -1px;
-      left: 0; right: 0;
-      height: 24px;
-      background: rgba(255,255,255,0.97);
-      clip-path: ellipse(55% 100% at 50% 100%);
-    }
-
-    .shield-wrapper {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 68px;
-      height: 68px;
-      background: linear-gradient(135deg, var(--accent-yellow), #d97706);
-      border-radius: 18px;
-      box-shadow: 0 8px 24px rgba(245,158,11,0.45);
-      margin-bottom: 14px;
-    }
-
-    .shield-wrapper i {
-      font-size: 2rem;
-      color: #0f172a;
-    }
-
-    .card-hero .brand-name {
-      color: #fff;
-      font-size: 1.45rem;
-      font-weight: 800;
-      letter-spacing: 0.5px;
-      margin-bottom: 4px;
-    }
-
-    .card-hero .brand-tagline {
-      color: rgba(255,255,255,0.55);
-      font-size: 0.75rem;
-      letter-spacing: 0.5px;
-    }
-
-    /* Security indicator dots */
-    .security-dots {
+    .brand-row {
       display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .brand-box {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: #2563eb;
+      display: flex;
+      align-items: center;
       justify-content: center;
-      gap: 6px;
-      margin-top: 14px;
+      color: #fff;
+      font-size: 16px;
     }
-
-    .security-dots span {
-      width: 6px; height: 6px;
-      border-radius: 50%;
-      background: rgba(255,255,255,0.25);
+    .hero-copy h2 {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.25;
+      margin: 0 0 12px;
+      color: #ffffff;
     }
-
-    .security-dots span.active {
-      background: var(--accent-yellow);
-      box-shadow: 0 0 6px var(--accent-yellow);
+    .hero-copy p {
+      font-size: 14.5px;
+      color: #94a3b8;
+      line-height: 1.6;
+      max-width: 440px;
+      margin: 0 0 28px;
     }
-
-    /* Card body */
-    .card-body-custom {
-      padding: 28px 32px 24px;
+    .cap-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-width: 440px;
     }
-
-    .form-floating label {
-      color: #64748b;
-      font-size: 0.875rem;
-    }
-
-    .form-floating .form-control {
-      border: 1.5px solid #e2e8f0;
+    .cap-item {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 12px 14px;
       border-radius: 10px;
-      font-size: 0.925rem;
-      transition: border-color 0.2s, box-shadow 0.2s;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .cap-item i { color: #60a5fa; font-size: 16px; margin-top: 2px; }
+    .cap-item strong { display: block; font-size: 13.5px; color: #f8fafc; margin-bottom: 2px; }
+    .cap-item span { font-size: 12.5px; color: #94a3b8; line-height: 1.45; display: block; }
+
+    /* Right Panel: Clean Auth Form */
+    .auth-form-panel {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 24px;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 400px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 32px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    }
+    .auth-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: #0f172a;
+      margin: 0 0 4px;
+      letter-spacing: -0.02em;
+    }
+    .auth-sub {
+      font-size: 13.5px;
+      color: #64748b;
+      margin: 0 0 24px;
     }
 
-    .form-floating .form-control:focus {
-      border-color: #1e3a8a;
-      box-shadow: 0 0 0 3px rgba(30,58,138,0.12);
+    .form-group { margin-bottom: 16px; }
+    .form-label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 6px;
     }
-
-    /* Password toggle wrapper */
-    .pw-wrapper {
-      position: relative;
+    .form-input {
+      width: 100%;
+      height: 40px;
+      padding: 0 12px;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 14px;
+      color: #0f172a;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
     }
-
-    .pw-wrapper .form-control {
-      padding-right: 46px;
+    .form-input:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
     }
-
-    .pw-toggle {
+    .input-wrapper { position: relative; }
+    .input-wrapper .form-input { padding-right: 40px; }
+    .toggle-pwd {
       position: absolute;
-      right: 12px;
+      right: 10px;
       top: 50%;
       transform: translateY(-50%);
       background: none;
       border: none;
       color: #94a3b8;
       cursor: pointer;
+      font-size: 16px;
       padding: 4px;
+    }
+    .toggle-pwd:hover { color: #334155; }
+
+    .btn-submit {
+      width: 100%;
+      height: 42px;
+      margin-top: 8px;
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      transition: color 0.15s;
-      z-index: 5;
+      gap: 8px;
+      transition: background 0.15s;
     }
+    .btn-submit:hover { background: #1d4ed8; }
 
-    .pw-toggle:hover { color: #1e3a8a; }
-
-    /* Demo credentials box */
-    .demo-box {
-      background: #f0fdf4;
-      border: 1px solid #bbf7d0;
-      border-radius: 10px;
-      padding: 10px 14px;
+    .flash-msg {
       display: flex;
       align-items: flex-start;
       gap: 8px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 18px;
     }
-
-    .demo-box i {
-      color: #10b981;
-      font-size: 0.95rem;
-      margin-top: 1px;
-      flex-shrink: 0;
-    }
-
-    .demo-box .demo-label {
-      font-size: 0.72rem;
-      color: #065f46;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      margin-bottom: 3px;
-    }
-
-    .demo-box .demo-creds {
-      font-size: 0.8rem;
-      color: #0f172a;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-
-    .demo-box .demo-creds code {
-      background: rgba(16,185,129,0.12);
-      border-radius: 4px;
-      padding: 1px 5px;
-      font-size: 0.78rem;
-      color: #065f46;
-    }
-
-    /* Submit button */
-    .btn-login {
-      width: 100%;
-      padding: 12px;
-      background: linear-gradient(135deg, #1e3a8a, #1d4ed8);
-      color: #fff;
-      border: none;
-      border-radius: 10px;
-      font-size: 0.925rem;
-      font-weight: 600;
-      letter-spacing: 0.3px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      cursor: pointer;
-      transition: transform 0.15s, box-shadow 0.15s;
-      box-shadow: 0 4px 14px rgba(30,58,138,0.35);
-    }
-
-    .btn-login:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 6px 20px rgba(30,58,138,0.45);
-    }
-
-    .btn-login:active { transform: translateY(0); }
-
-    /* Flash alerts inside card */
-    .flash-login .alert {
-      border-radius: 10px;
-      font-size: 0.85rem;
-      padding: 10px 14px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    /* Security badge strip */
-    .security-badges {
-      display: flex;
-      justify-content: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin: 10px 0 0;
-    }
-
-    .security-badges .sbadge {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      background: #f1f5f9;
-      border-radius: 6px;
-      padding: 4px 8px;
-      font-size: 0.68rem;
-      color: #475569;
-    }
-
-    .security-badges .sbadge i {
-      font-size: 0.75rem;
-      color: #10b981;
-    }
-
-    /* Footer */
-    .login-footer {
+    .auth-footer {
+      margin-top: 22px;
+      padding-top: 16px;
+      border-top: 1px solid #f1f5f9;
+      font-size: 12px;
+      color: #94a3b8;
       text-align: center;
-      color: rgba(255,255,255,0.4);
-      font-size: 0.72rem;
-      margin-top: 24px;
-      position: relative;
-      z-index: 10;
-    }
-
-    .login-footer strong {
-      color: rgba(255,255,255,0.7);
     }
   </style>
 </head>
 <body>
 
-  <!-- Background blobs -->
-  <div class="bg-blob bg-blob-1"></div>
-  <div class="bg-blob bg-blob-2"></div>
+  <!-- Left Information Column -->
+  <section class="auth-info-panel">
+    <div class="brand-row">
+      <div class="brand-box"><i class="bi bi-shield-check"></i></div>
+      <span>AI-SecurAuth</span>
+    </div>
 
-  <!-- ═══════════════════════════
-       LOGIN CARD
-  ═══════════════════════════ -->
-  <div class="login-card">
+    <div class="hero-copy">
+      <h2>Risk-Based Adaptive Authentication Platform</h2>
+      <p>
+        Sistem pertahanan Account Takeover berbasis kecerdasan buatan yang menilai telemetri setiap percobaan login secara real-time.
+      </p>
 
-    <!-- Hero header -->
-    <div class="card-hero">
-      <div class="shield-wrapper">
-        <i class="bi bi-shield-shaded"></i>
-      </div>
-      <div class="brand-name">AI-SecurAuth</div>
-      <div class="brand-tagline">Risk-Based Authentication System</div>
-      <div class="security-dots">
-        <span class="active"></span>
-        <span class="active"></span>
-        <span class="active"></span>
-        <span></span>
-        <span></span>
+      <div class="cap-list">
+        <div class="cap-item">
+          <i class="bi bi-cpu"></i>
+          <div>
+            <strong>Deteksi XGBoost &amp; Random Forest</strong>
+            <span>Mengevaluasi IP, ASN, lokasi geografis, latensi RTT, serta anomali perangkat.</span>
+          </div>
+        </div>
+        <div class="cap-item">
+          <i class="bi bi-sliders2"></i>
+          <div>
+            <strong>Keputusan Adaptif 3-Tingkat</strong>
+            <span>Otomatis menetapkan respon Allow, Challenge MFA, atau Block sesuai ambang batas risiko.</span>
+          </div>
+        </div>
+        <div class="cap-item">
+          <i class="bi bi-exclamation-diamond"></i>
+          <div>
+            <strong>Investigasi Insiden SOC &amp; Audit</strong>
+            <span>Tiket insiden otomatis, kontrol reputasi IP, serta jejak audit forensik lengkap.</span>
+          </div>
+        </div>
       </div>
     </div>
 
-    <!-- Body -->
-    <div class="card-body-custom">
+    <div style="font-size:12px;color:#64748b;">
+      AI for Security — Project-Based Learning (PjBL)
+    </div>
+  </section>
 
-      <!-- Flash messages -->
+  <!-- Right Auth Column -->
+  <section class="auth-form-panel">
+    <div class="auth-card">
+      <h1 class="auth-title">Masuk ke Console</h1>
+      <p class="auth-sub">Gunakan akun operator SOC, Security Engineer, atau Auditor</p>
+
       {% with messages = get_flashed_messages(with_categories=true) %}
-      {% if messages %}
-      <div class="flash-login mb-3">
-        {% for category, message in messages %}
-        <div class="alert alert-{{ 'danger' if category == 'error' else ('success' if category == 'success' else 'warning') }} alert-dismissible fade show"
-             role="alert">
-          <i class="bi bi-{{ 'x-circle-fill' if category == 'error' else ('check-circle-fill' if category == 'success' else 'exclamation-triangle-fill') }}"></i>
-          {{ message }}
-          <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert"></button>
-        </div>
-        {% endfor %}
-      </div>
-      {% endif %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="flash-msg">
+              <i class="bi bi-exclamation-circle"></i>
+              <span>{{ message }}</span>
+            </div>
+          {% endfor %}
+        {% endif %}
       {% endwith %}
 
-      <!-- Login form -->
-      <form method="POST" action="/login" id="loginForm" novalidate>
-        {{ csrf_token() if csrf_token is defined }}
-
-        <!-- Username -->
-        <div class="form-floating mb-3">
-          <input
-            type="text"
-            class="form-control"
-            id="username"
-            name="username"
-            placeholder="Username"
-            autocomplete="username"
-            required
-            autofocus
-          />
-          <label for="username"><i class="bi bi-person me-1"></i>Username</label>
+      <form method="POST" action="{{ url_for('login') }}" autocomplete="on">
+        <div class="form-group">
+          <label class="form-label" for="username">Username</label>
+          <input class="form-input" type="text" id="username" name="username" placeholder="Masukkan username" required autofocus />
         </div>
 
-        <!-- Password with toggle -->
-        <div class="form-floating mb-3 pw-wrapper">
-          <input
-            type="password"
-            class="form-control"
-            id="password"
-            name="password"
-            placeholder="Password"
-            autocomplete="current-password"
-            required
-          />
-          <label for="password"><i class="bi bi-lock me-1"></i>Password</label>
-          <button type="button" class="pw-toggle" id="pwToggle" title="Tampilkan/sembunyikan password">
-            <i class="bi bi-eye" id="pwIcon"></i>
-          </button>
-        </div>
-
-        <!-- Demo credentials info box -->
-        <div class="demo-box mb-4">
-          <i class="bi bi-info-circle-fill"></i>
-          <div>
-            <div class="demo-label">Akun Demo</div>
-            <div class="demo-creds">
-              <span>Username: <code>admin</code></span>
-              <span>Password: <code>Admin@123</code></span>
-            </div>
+        <div class="form-group">
+          <label class="form-label" for="password">Password</label>
+          <div class="input-wrapper">
+            <input class="form-input" type="password" id="password" name="password" placeholder="Masukkan password" required />
+            <button type="button" class="toggle-pwd" onclick="togglePwd()" aria-label="Tampilkan password">
+              <i class="bi bi-eye" id="eyeIcon"></i>
+            </button>
           </div>
         </div>
 
-        <!-- Submit -->
-        <button type="submit" class="btn-login">
-          <i class="bi bi-box-arrow-in-right"></i>
-          Masuk ke Sistem
+        <button type="submit" class="btn-submit">
+          <i class="bi bi-box-arrow-in-right"></i> Masuk ke Dashboard
         </button>
       </form>
 
-      <!-- Security badges -->
-      <div class="security-badges">
-        <span class="sbadge"><i class="bi bi-shield-check"></i> AI Protected</span>
-        <span class="sbadge"><i class="bi bi-lock-fill"></i> Encrypted</span>
-        <span class="sbadge"><i class="bi bi-eye-slash"></i> Zero Trust</span>
+      <div class="auth-footer">
+        &copy; 2026 AI-SecurAuth · Adaptive Authentication Console
       </div>
-
-    </div><!-- /.card-body-custom -->
-  </div><!-- /.login-card -->
-
-  <!-- Footer -->
-  <div class="login-footer">
-    <strong>AI for Security</strong> &mdash; PjBL 2026
-  </div>
-
-  <!-- Bootstrap 5.3 JS -->
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    </div>
+  </section>
 
   <script>
-    // ── Password show/hide toggle ──
-    const pwInput = document.getElementById('password');
-    const pwIcon  = document.getElementById('pwIcon');
-
-    document.getElementById('pwToggle').addEventListener('click', () => {
-      const isHidden = pwInput.type === 'password';
-      pwInput.type   = isHidden ? 'text' : 'password';
-      pwIcon.className = isHidden ? 'bi bi-eye-slash' : 'bi bi-eye';
-    });
-
-    // ── Basic form validation feedback ──
-    document.getElementById('loginForm').addEventListener('submit', function (e) {
-      const btn = this.querySelector('.btn-login');
-      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Memverifikasi...';
-      btn.disabled = true;
-    });
-
-    // ── Animate security dots ──
-    const dots = document.querySelectorAll('.security-dots span');
-    let dotIdx = 3;
-    setInterval(() => {
-      dots.forEach((d, i) => d.classList.toggle('active', i <= dotIdx % dots.length));
-      dotIdx = (dotIdx + 1) % (dots.length + 1);
-    }, 1200);
+    function togglePwd() {
+      const input = document.getElementById('password');
+      const icon  = document.getElementById('eyeIcon');
+      const show  = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      icon.className = show ? 'bi bi-eye-slash' : 'bi bi-eye';
+    }
   </script>
 </body>
 </html>
